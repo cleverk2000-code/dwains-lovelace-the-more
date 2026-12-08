@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.3';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.4';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.3"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.4"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -145,7 +145,7 @@ edit('js/src/dwains-homepage-card.js',s=>hashOnly.call(s));
 edit('js/src/dwains-navigation-card.js',s=>patchNav(s,false));
 console.log('Native sidebar ownership moved to shared navigation.');
 
-const leftRoomFontCss = "/* DD_MORE_LEFT_ROOM_FONT_V1 DD_MORE_ROOM_TITLE_MATCH_V2 */\n@media (orientation: landscape) and (min-width: 480px) {\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main {\n    grid-template-rows: 2.55rem auto;\n    gap: .25rem;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon {\n    height: 2.55rem;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon > ha-icon {\n    width: 2.3rem !important;\n    height: 2.3rem !important;\n    --mdc-icon-size: 2.3rem !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main h3 {\n    font-size: 1.42.3rem !important;\n    line-height: 1.75rem !important;\n    font-weight: 760 !important;\n    letter-spacing: -0.02em;\n    color: var(--primary-text-color) !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors,\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors > span {\n    font-size: 1.02.3rem !important;\n    line-height: 1.28 !important;\n    color: var(--secondary-text-color) !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .w-full > span.text-gray {\n    font-size: .98rem !important;\n    line-height: 1.25 !important;\n    color: var(--secondary-text-color) !important;\n  }\n}";
+const leftRoomFontCss = "/* DD_MORE_LEFT_ROOM_FONT_V1 DD_MORE_ROOM_TITLE_MATCH_V3 */\n@media (orientation: landscape) and (min-width: 480px) {\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main {\n    grid-template-rows: 2.55rem auto;\n    gap: .25rem;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon {\n    height: 2.55rem;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon > ha-icon {\n    width: 2.3rem !important;\n    height: 2.3rem !important;\n    --mdc-icon-size: 2.3rem !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main h3 {\n    font-size: 1.125rem !important;\n    line-height: 1.75rem !important;\n    font-weight: 760 !important;\n    letter-spacing: -0.02em;\n    color: var(--primary-text-color) !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors,\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors > span {\n    font-size: 1.02rem !important;\n    line-height: 1.28 !important;\n    color: var(--secondary-text-color) !important;\n  }\n  .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .w-full > span.text-gray {\n    font-size: .98rem !important;\n    line-height: 1.25 !important;\n    color: var(--secondary-text-color) !important;\n  }\n}";
 for (const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']) {
   edit(file,s=>exact(s,'        @keyframes dd-more-reveal',leftRoomFontCss+'\n        @keyframes dd-more-reveal'));
 }
@@ -167,6 +167,7 @@ c=c.replace(/FRONTEND_ASSET_REVISION = "[^"]+"/,'FRONTEND_ASSET_REVISION = "'+di
 fs.writeFileSync(constPath,c);
 const check=fs.readFileSync(bundle,'utf8');
 new vm.Script(check);
+if (/\d+\.\d+\.\d+rem/.test(check)) throw Error('Invalid CSS rem length in production bundle');
 // Inspect actual production registration sites, not merely the intended tag list.
 const registrations=[...check.matchAll(/\b[a-zA-Z_$][\w$]*\("((?:dwains-|ddmore-|dd-)[a-z0-9-]+)",[a-zA-Z_$][\w$]*\)/g)].map(m=>m[1]);
 if(registrations.length<27 || registrations.some(name=>!name.startsWith('ddmore-'))) throw Error('Unisolated production registration: '+registrations.join(','));
