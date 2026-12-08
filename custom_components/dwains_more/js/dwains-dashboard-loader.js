@@ -28,7 +28,7 @@
   }
 
   const bundleUrl = () => {
-    const url = new URL("/dwains_more/js/dwains-more-b3b180db.js", window.location.origin);
+    const url = new URL("/dwains_more/js/dwains-more-0d336efe.js", window.location.origin);
     try {
       const scripts = document.querySelectorAll('script[src*="/dwains_more/js/dwains-dashboard-loader.js"]');
       const script = scripts[scripts.length - 1];
