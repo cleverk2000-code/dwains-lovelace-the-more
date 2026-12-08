@@ -3152,29 +3152,30 @@ async connectedCallback(){
         }
 /* DD_MORE_PORTRAIT_TEXT_V1 */ @media (orientation: portrait), (max-width: 479px) { .dd-dashboard-style-refresh .dd-more-portrait-nav button { flex: 0 0 auto; min-width: 4.4rem; padding-inline: .45rem; font-size: .9rem; color: var(--primary-text-color) !important; } .dd-dashboard-style-refresh .dd-more-portrait-nav button span { color: var(--primary-text-color) !important; font-size: .9rem; font-weight: 500; line-height: 1.3; overflow: visible; text-overflow: clip; } .dd-dashboard-style-refresh .dd-more-portrait-nav button[aria-current="true"] { color: var(--primary-text-color) !important; } }
 /* DD_MORE_EQUAL_ROOMS_V1 DD_MORE_BADGE_WIDTH_V2 */ @media (orientation: landscape) and (min-width: 480px) { .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid { grid-auto-rows: 1fr; align-items: stretch; } .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid > [data-area-id] { min-width: 0; min-height: 0; align-self: stretch; } .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid > [data-area-id] > .dd-more-room-card { flex: 1 0 auto; width: 100%; } .dd-dashboard-style-refresh .dd-more-selected .area-button.dd-more-room-card { grid-template-columns: minmax(0, 40%) minmax(0,1fr) !important; align-items: start; column-gap: .35rem; height: auto !important; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main { width: 100%; min-width: 0; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .info, .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .info.room-aqi-info { display: flex !important; flex-flow: row wrap; align-content: flex-start; align-items: flex-start; justify-content: flex-start; justify-self: stretch; align-self: start; grid-row: auto; grid-column: 2; width: 100%; min-width: 0; gap: .16rem; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .info-badge, .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .room-fan-aqi-pair > .info-badge { flex: 0 0 auto !important; width: max-content !important; min-width: 1.75rem !important; max-width: 100% !important; justify-content: center; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .room-fan-aqi-pair { display: contents !important; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info br { display: none !important; } }
-/* DD_MORE_LEFT_ROOM_FONT_V1 */
+/* DD_MORE_LEFT_ROOM_FONT_V1 DD_MORE_ROOM_TITLE_MATCH_V2 */
 @media (orientation: landscape) and (min-width: 480px) {
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main {
-    grid-template-rows: 2.3rem auto;
+    grid-template-rows: 2.55rem auto;
     gap: .25rem;
   }
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon {
-    height: 2.3rem;
+    height: 2.55rem;
   }
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main > .ha-icon > ha-icon {
-    width: 2rem !important;
-    height: 2rem !important;
-    --mdc-icon-size: 2rem !important;
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    --mdc-icon-size: 2.3rem !important;
   }
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main h3 {
-    font-size: 1.42rem !important;
-    line-height: 1.2 !important;
-    font-weight: 700 !important;
+    font-size: 1.42.3rem !important;
+    line-height: 1.75rem !important;
+    font-weight: 760 !important;
+    letter-spacing: -0.02em;
     color: var(--primary-text-color) !important;
   }
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors,
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors > span {
-    font-size: 1.02rem !important;
+    font-size: 1.02.3rem !important;
     line-height: 1.28 !important;
     color: var(--secondary-text-color) !important;
   }
