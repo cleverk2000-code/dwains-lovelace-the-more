@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.0';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.1';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.0"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.1"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -124,6 +124,26 @@ const roomSidebarCss = '/* DD_MORE_EQUAL_ROOMS_V1 DD_MORE_BADGE_WIDTH_V2 */ @med
 for (const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']) {
   edit(file,s=>exact(s,'        @keyframes dd-more-reveal',roomSidebarCss+'\n        @keyframes dd-more-reveal'));
 }
+
+// Shared native sidebar for every More tab.
+const sidebarMethods = "\n  _moreSidebarSync() {\n    const key=Symbol.for(\"dwains-more.sidebar-owner\");\n    const route=()=>/^\\/dwains-more(?:\\/|$)/.test(window.location.pathname);\n    let state=window[key];\n    if(!this.isConnected||!route()){if(state?.owner===this)state.release();return;}\n    let main=this;\n    for(let depth=0;main&&depth<40;depth++){if(main.localName===\"home-assistant-main\")break;main=main.parentNode||main.getRootNode?.().host;}\n    if(main?.localName!==\"home-assistant-main\")return;\n    const drawer=main.shadowRoot?.querySelector(\"ha-drawer\"),sidebar=drawer?.querySelector(\"ha-sidebar\");\n    const native=()=>main.narrow||main.hass?.dockedSidebar===\"always_hidden\"||main.hass?.kioskMode||main.hass?.auth?.external?.config?.hasSidebar;\n    if(state&&(state.main!==main||state.drawer!==drawer||native())){state.release();state=undefined;}\n    if(!drawer||!sidebar||native()||!(\"type\" in drawer)||!(\"open\" in drawer))return;\n    if(state){state.owner=this;state.sync();return;}\n    if(drawer.type===\"modal\")return;\n    const saved={width:drawer.style.getPropertyValue(\"--ha-sidebar-width\"),priority:drawer.style.getPropertyPriority(\"--ha-sidebar-width\"),type:drawer.type,narrow:sidebar.narrow,expand:sidebar.alwaysExpand};\n    state={owner:this,main,drawer,path:window.location.pathname,open:false};\n    const sync=()=>{\n      if(window[key]!==state)return;\n      if(!route()||native()){state.release();return;}\n      if(drawer.type!==\"modal\")drawer.type=\"modal\";\n      if(drawer.open!==state.open)drawer.open=state.open;\n      if(!sidebar.narrow)sidebar.narrow=true;\n      if(!sidebar.alwaysExpand)sidebar.alwaysExpand=true;\n    };\n    const menu=e=>{if(!route()||main._sidebarEditMode)return;e.stopImmediatePropagation();state.open=e.detail?.open??!state.open;sync();};\n    const closed=()=>{state.open=false;sync();};\n    const changed=()=>{if(!route()){state.release();return;}if(state.path!==window.location.pathname){state.path=window.location.pathname;state.open=false;}sync();};\n    const observer=window.MutationObserver?new window.MutationObserver(sync):null;\n    state.sync=sync;\n    state.release=()=>{\n      if(window[key]!==state)return;\n      delete window[key];observer?.disconnect();\n      main.removeEventListener(\"hass-toggle-menu\",menu,true);\n      drawer.removeEventListener(\"hass-drawer-closed\",closed);\n      window.removeEventListener(\"location-changed\",changed);window.removeEventListener(\"popstate\",changed);\n      if(saved.width)drawer.style.setProperty(\"--ha-sidebar-width\",saved.width,saved.priority);else drawer.style.removeProperty(\"--ha-sidebar-width\");\n      drawer.open=false;drawer.type=native()?\"modal\":saved.type;sidebar.narrow=!!native()||saved.narrow;sidebar.alwaysExpand=!!native()||saved.expand;\n    };\n    window[key]=state;\n    main.addEventListener(\"hass-toggle-menu\",menu,true);drawer.addEventListener(\"hass-drawer-closed\",closed);\n    window.addEventListener(\"location-changed\",changed);window.addEventListener(\"popstate\",changed);\n    drawer.style.setProperty(\"--ha-sidebar-width\",\"calc(256px + var(--safe-area-inset-left, 0px))\");\n    observer?.observe(drawer,{attributes:true,attributeFilter:[\"type\"]});observer?.observe(main,{attributes:true,attributeFilter:[\"modal\",\"expanded\"]});\n    sync();\n  }\n  _moreSidebarConnect(){this._moreSidebarResize=()=>this._moreSidebarSync();window.addEventListener(\"resize\",this._moreSidebarResize);this._moreSidebarSync();queueMicrotask(()=>this._moreSidebarSync());}\n  _moreSidebarDisconnect(){window.removeEventListener(\"resize\",this._moreSidebarResize);const key=Symbol.for(\"dwains-more.sidebar-owner\");queueMicrotask(()=>{const state=window[key];if(state?.owner===this&&!this.isConnected)state.release();});}\n";
+function hashOnly(){const begin=this.indexOf("    _moreConnect() {"),end=this.indexOf("    _moreHome() {",begin);if(begin<0||end<0)throw Error("Homepage owner missing");return this.slice(0,begin)+'    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); }\n    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; }\n'+this.slice(end);}
+function patchNav(s,compiled){
+  s=exact(s,'@media (orientation: landscape) and (min-width: 480px) { .toggle-sidebar.dd-more-home-menu { display: block; } }','/* DD_MORE_ALL_TABS_SIDEBAR_V1 */ .toggle-sidebar { display:block !important; }');
+  s=exact(s,' ${window.location.pathname === "/dwains-more/home" ? "dd-more-home-menu" : ""}','');
+  if(compiled){
+    s=exact(s,'connectedCallback(){super.connectedCallback(),this._viewportNavigation.connect(this),',sidebarMethods+'connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._viewportNavigation.connect(this),');
+    s=exact(s,'disconnectedCallback(){super.disconnectedCallback(),this._viewportNavigation.disconnect(),','disconnectedCallback(){super.disconnectedCallback(),this._moreSidebarDisconnect(),this._viewportNavigation.disconnect(),');
+    return exact(s,'set hass(e){const t=p(this._hass,e);this._hass=e;','set hass(e){const t=p(this._hass,e);this._hass=e;this.isConnected&&this._moreSidebarSync();');
+  }
+  s=exact(s,'      connectedCallback() {\n        super.connectedCallback();\n        this._viewportNavigation.connect(this);',sidebarMethods+'      connectedCallback() {\n        super.connectedCallback();\n        this._moreSidebarConnect();\n        this._viewportNavigation.connect(this);');
+  s=exact(s,'      disconnectedCallback() {\n        super.disconnectedCallback();\n        this._viewportNavigation.disconnect();','      disconnectedCallback() {\n        super.disconnectedCallback();\n        this._moreSidebarDisconnect();\n        this._viewportNavigation.disconnect();');
+  return exact(s,'        this._hass = hass;\n        const cached = navigationConfigurationCache','        this._hass = hass;\n        if(this.isConnected)this._moreSidebarSync();\n        const cached = navigationConfigurationCache');
+}
+edit('js/dwains-dashboard.js',s=>patchNav(hashOnly.call(s),true));
+edit('js/src/dwains-homepage-card.js',s=>hashOnly.call(s));
+edit('js/src/dwains-navigation-card.js',s=>patchNav(s,false));
+console.log('Native sidebar ownership moved to shared navigation.');
 
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
