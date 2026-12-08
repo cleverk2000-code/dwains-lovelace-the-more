@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.7';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.8';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.7"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.8"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -106,6 +106,12 @@ edit('js/dwains-dashboard.js',s=>{
   return exact(s,'this._listeners.disconnect(),this._target&&s(this._target,{mobile:!1','this._resizeObserver?.disconnect(),this._resizeObserver=void 0,this._listeners.disconnect(),this._target&&s(this._target,{mobile:!1');
 });
 console.log('Bottom navigation applied to preload, source and production bundle; duplicate controls removed.');
+
+// Portrait room names use the same readable theme foreground as entity labels.
+const portraitTextCss = '/* DD_MORE_PORTRAIT_TEXT_V1 */ @media (orientation: portrait), (max-width: 479px) { .dd-dashboard-style-refresh .dd-more-portrait-nav button { flex: 0 0 auto; min-width: 4.4rem; padding-inline: .45rem; font-size: .9rem; color: var(--primary-text-color) !important; } .dd-dashboard-style-refresh .dd-more-portrait-nav button span { color: var(--primary-text-color) !important; font-size: .9rem; font-weight: 500; line-height: 1.3; overflow: visible; text-overflow: clip; } .dd-dashboard-style-refresh .dd-more-portrait-nav button[aria-current="true"] { color: var(--primary-text-color) !important; } }';
+for (const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']) {
+  edit(file,s=>exact(s,'        @keyframes dd-more-reveal',portraitTextCss+'\n        @keyframes dd-more-reveal'));
+}
 
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
