@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.5';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.6';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.5"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.6"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -158,6 +158,17 @@ for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']){
     s=exact(s,'this._moreRoute=undefined; }','this._moreRoute=undefined; this._moreSensorFitDisconnect(); }');
     if(file.includes('/src/')) return exact(s,'updated(){','updated(){ this._moreQueueSensorFit();');
     return exact(s,'updated(){this._scheduleIconRepoke(),this._layoutMasonry(),this._syncRoomSortables()}','updated(){this._moreQueueSensorFit(),this._scheduleIconRepoke(),this._layoutMasonry(),this._syncRoomSortables()}');
+  });
+}
+
+const motionMethods="\n  _moreMotionNames(){\n    const sr=this.shadowRoot;if(!sr)return;\n    const seen=new Set();\n    const named=(e,name)=>{if(!e||seen.has(name)||!e.getClientRects().length)return;seen.add(name);e.style.viewTransitionName=name;};\n    for(const e of sr.querySelectorAll(\".dd-more-room-card\")){const id=e.dataset.areaId;if(id)named(e,\"ddmore-room-\"+Array.from(id,c=>c.codePointAt(0).toString(16)).join(\"-\"));}\n    named(sr.querySelector(\".dd-more-home-summary\"),\"ddmore-summary\");\n    named(sr.querySelector(\".dd-more-detail\"),\"ddmore-detail\");\n  }\n  _moreMotionClear(){\n    for(const e of this.shadowRoot?.querySelectorAll(\".dd-more-room-card,.dd-more-home-summary,.dd-more-detail\")||[])e.style.removeProperty(\"view-transition-name\");\n    this._moreMotionStyle?.remove();this._moreMotionStyle=undefined;\n  }\n  scheduleUpdate(){\n    const columns=this.shadowRoot?.querySelector(\".dd-homepage-columns\");\n    const id=window.location.hash.slice(1);\n    const selected=!!id&&!!this.data?.some(item=>item.area.area_id===id);\n    const landscape=window.matchMedia(\"(orientation: landscape) and (min-width: 480px) and (prefers-reduced-motion: no-preference)\").matches;\n    if(!columns||!landscape||typeof document.startViewTransition!==\"function\"||document.visibilityState!==\"visible\"||columns.classList.contains(\"dd-more-selected\")===selected||this.areaEditMode||this.areaViewEditMode||this.favoriteEditMode)return super.scheduleUpdate();\n    if(this._moreMotion){this._moreMotion.skipTransition();return super.scheduleUpdate();}\n    this._moreMotionNames();\n    const style=document.createElement(\"style\");\n    style.textContent=\"/* DD_MORE_ROOM_MOTION_V1 */ ::view-transition{pointer-events:none} ::view-transition-group(*){animation-duration:240ms;animation-timing-function:cubic-bezier(.2,.75,.25,1)} ::view-transition-group(root){animation:none} ::view-transition-old(root){display:none} ::view-transition-new(root){animation:none} ::view-transition-old(ddmore-detail){animation:ddmore-motion-out 130ms ease both} ::view-transition-new(ddmore-detail){animation:ddmore-motion-in 210ms cubic-bezier(.2,.75,.25,1) both} ::view-transition-old(ddmore-summary){animation:ddmore-motion-out 140ms ease both} ::view-transition-new(ddmore-summary){animation:ddmore-motion-in 200ms ease both} @keyframes ddmore-motion-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}} @keyframes ddmore-motion-out{to{opacity:0;transform:translateX(8px)}}\";\n    document.head.append(style);this._moreMotionStyle=style;\n    let transition;\n    try{\n      transition=document.startViewTransition(()=>{\n        const result=super.scheduleUpdate();\n        this._moreFitSensors();\n        this._moreMotionNames();\n        return result;\n      });\n    }catch(e){this._moreMotionClear();return super.scheduleUpdate();}\n    this._moreMotion=transition;\n    transition.ready.catch(()=>{});\n    const clear=()=>{if(this._moreMotion===transition){this._moreMotion=undefined;this._moreMotionClear();}};\n    transition.finished.then(clear,clear);\n    return transition.updateCallbackDone;\n  }\n";
+const motionCss="/* DD_MORE_ROOM_MOTION_V1 */ @media (orientation: landscape) and (min-width: 480px) { .dd-homepage-columns.flex { transition: none !important; } .dd-more-selected > .dd-more-detail, .dd-more-selected .dd-area-view.block { animation: none !important; } }";
+for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']){
+  edit(file,s=>{
+    s=exact(s,'    _moreHome() {',motionMethods+'\n    _moreHome() {');
+    s=exact(s,'this._moreSensorFitDisconnect(); }','this._moreSensorFitDisconnect(); this._moreMotion?.skipTransition(); this._moreMotionClear(); }');
+    s=exact(s,'        @keyframes dd-more-reveal',motionCss+'\n        @keyframes dd-more-reveal');
+    return s;
   });
 }
 
