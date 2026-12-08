@@ -244,7 +244,7 @@ function getDwainsHass() {
 
 	    
     _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
-    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotion?.skipTransition(); this._moreMotionClear(); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotionClear(); }
 
   _moreFitSensors(){
     if(!this.isConnected||!this.shadowRoot)return;
@@ -277,43 +277,85 @@ function getDwainsHass() {
   _moreSensorFitDisconnect(){window.removeEventListener("resize",this._moreFitResize);this._moreFitObserver?.disconnect();this._moreFitObserved=undefined;this._moreFitSignature=undefined;if(this._moreFitFrame)cancelAnimationFrame(this._moreFitFrame);this._moreFitFrame=0;this.style.removeProperty("--dd-more-sensor-fit-size");}
 
 
-  _moreMotionNames(){
-    const sr=this.shadowRoot;if(!sr)return;
-    const seen=new Set();
-    const named=(e,name)=>{if(!e||seen.has(name)||!e.getClientRects().length)return;seen.add(name);e.style.viewTransitionName=name;};
-    for(const e of sr.querySelectorAll(".dd-more-room-card")){const id=e.dataset.areaId;if(id)named(e,"ddmore-room-"+Array.from(id,c=>c.codePointAt(0).toString(16)).join("-"));}
-    named(sr.querySelector(".dd-more-home-summary"),"ddmore-summary");
-    named(sr.querySelector(".dd-more-detail"),"ddmore-detail");
-  }
   _moreMotionClear(){
-    for(const e of this.shadowRoot?.querySelectorAll(".dd-more-room-card,.dd-more-home-summary,.dd-more-detail")||[])e.style.removeProperty("view-transition-name");
-    this._moreMotionStyle?.remove();this._moreMotionStyle=undefined;
+    const state=this._moreMotion;
+    if(!state)return;
+    this._moreMotion=undefined;
+    for(const a of state.animations)a.cancel();
+    state.layer.remove();
+  }
+  _moreMotionSnapshot(columns){
+    const selected=columns.classList.contains("dd-more-selected");
+    const area=columns.querySelector("#areas");
+    const clip=area?.getBoundingClientRect()||columns.getBoundingClientRect();
+    const records=new Map();
+    for(const card of columns.querySelectorAll(".dd-more-room-card")){
+      const r=card.getBoundingClientRect(), id=card.dataset.areaId;
+      if(!id||!r.width||!r.height)continue;
+      const visible=r.bottom>Math.max(0,clip.top)&&r.top<Math.min(window.innerHeight,clip.bottom)&&r.right>Math.max(0,clip.left)&&r.left<Math.min(window.innerWidth,clip.right);
+      const record={rect:r,visible};
+      if(visible){
+        const clone=card.cloneNode(true);
+        // The clone is visual only. Preserve actual custom icon properties.
+        const originalIcons=card.querySelectorAll("ha-icon"),icons=clone.querySelectorAll("ha-icon");
+        icons.forEach((icon,i)=>{const source=originalIcons[i];if(source){icon.hass=source.hass;icon.icon=source.icon||source.getAttribute("icon");}});
+        record.clone=clone;
+      }
+      records.set(id,record);
+    }
+    return {selected,records,sensorSize:this.style.getPropertyValue("--dd-more-sensor-fit-size")};
+  }
+  _moreMotionPlay(snapshot,columns){
+    const layer=document.createElement("div");
+    layer.className="dd-dashboard-style-refresh dd-more-motion-layer"+(snapshot.selected?" dd-more-selected":"");
+    layer.setAttribute("aria-hidden","true");
+    layer.inert=true;
+    if(snapshot.sensorSize)layer.style.setProperty("--dd-more-sensor-fit-size",snapshot.sensorSize);
+    const state={layer,animations:[]};
+    this._moreMotion=state;
+    this.shadowRoot.append(layer);
+    const options={duration:240,easing:"cubic-bezier(.2,.75,.25,1)",fill:"both"};
+    const animate=(el,frames,opts=options)=>{const a=el.animate(frames,opts);state.animations.push(a);return a;};
+    for(const card of columns.querySelectorAll(".dd-more-room-card")){
+      const old=snapshot.records.get(card.dataset.areaId),r=card.getBoundingClientRect();
+      if(!r.width||!r.height)continue;
+      if(old?.clone){
+        const c=old.clone, a=old.rect;
+        c.removeAttribute("data-area-id");
+        c.classList.add("dd-more-motion-ghost");
+        for(const [key,val] of Object.entries({left:a.left+"px",top:a.top+"px",width:a.width+"px",height:a.height+"px",minHeight:a.height+"px",maxHeight:a.height+"px",margin:"0",boxSizing:"border-box"})){
+          c.style.setProperty(key.replace(/[A-Z]/g,m=>"-"+m.toLowerCase()),val,"important");
+        }
+        layer.append(c);
+        const end="translate3d("+(r.left-a.left)+"px,"+(r.top-a.top)+"px,0) scale("+(r.width/a.width)+","+(r.height/a.height)+")";
+        animate(c,[{transform:"translate3d(0,0,0) scale(1,1)"},{transform:end}]);
+        animate(c,[{opacity:1,offset:0},{opacity:1,offset:.70},{opacity:0,offset:1}],{duration:240,easing:"linear",fill:"both"});
+        animate(card,[{opacity:0,offset:0},{opacity:0,offset:.70},{opacity:1,offset:1}],{duration:240,easing:"linear",fill:"both"});
+      }else{
+        animate(card,[{opacity:0},{opacity:1}],{duration:190,easing:"ease-out",fill:"both"});
+      }
+    }
+    const panel=columns.classList.contains("dd-more-selected")?columns.querySelector(".dd-more-detail"):columns.querySelector(".dd-more-home-summary");
+    if(panel&&panel.getClientRects().length)animate(panel,[{opacity:0,transform:"translate3d(12px,0,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],{duration:210,easing:options.easing,fill:"both"});
+    Promise.allSettled(state.animations.map(a=>a.finished)).then(()=>{if(this._moreMotion===state)this._moreMotionClear();});
   }
   scheduleUpdate(){
-    const columns=this.shadowRoot?.querySelector(".dd-homepage-columns");
-    const id=window.location.hash.slice(1);
+    const columns=this.shadowRoot?.querySelector(".dd-homepage-columns"),id=window.location.hash.slice(1);
     const selected=!!id&&!!this.data?.some(item=>item.area.area_id===id);
     const landscape=window.matchMedia("(orientation: landscape) and (min-width: 480px) and (prefers-reduced-motion: no-preference)").matches;
-    if(!columns||!landscape||typeof document.startViewTransition!=="function"||document.visibilityState!=="visible"||columns.classList.contains("dd-more-selected")===selected||this.areaEditMode||this.areaViewEditMode||this.favoriteEditMode)return super.scheduleUpdate();
-    if(this._moreMotion){this._moreMotion.skipTransition();return super.scheduleUpdate();}
-    this._moreMotionNames();
-    const style=document.createElement("style");
-    style.textContent="/* DD_MORE_ROOM_MOTION_V1 */ ::view-transition{pointer-events:none} ::view-transition-group(*){animation-duration:240ms;animation-timing-function:cubic-bezier(.2,.75,.25,1)} ::view-transition-group(root){animation:none} ::view-transition-old(root){display:none} ::view-transition-new(root){animation:none} ::view-transition-old(ddmore-detail){animation:ddmore-motion-out 130ms ease both} ::view-transition-new(ddmore-detail){animation:ddmore-motion-in 210ms cubic-bezier(.2,.75,.25,1) both} ::view-transition-old(ddmore-summary){animation:ddmore-motion-out 140ms ease both} ::view-transition-new(ddmore-summary){animation:ddmore-motion-in 200ms ease both} @keyframes ddmore-motion-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}} @keyframes ddmore-motion-out{to{opacity:0;transform:translateX(8px)}}";
-    document.head.append(style);this._moreMotionStyle=style;
-    let transition;
-    try{
-      transition=document.startViewTransition(()=>{
-        const result=super.scheduleUpdate();
-        this._moreFitSensors();
-        this._moreMotionNames();
-        return result;
-      });
-    }catch(e){this._moreMotionClear();return super.scheduleUpdate();}
-    this._moreMotion=transition;
-    transition.ready.catch(()=>{});
-    const clear=()=>{if(this._moreMotion===transition){this._moreMotion=undefined;this._moreMotionClear();}};
-    transition.finished.then(clear,clear);
-    return transition.updateCallbackDone;
+    if(!columns||!landscape||typeof Element.prototype.animate!=="function"||document.visibilityState!=="visible"||columns.classList.contains("dd-more-selected")===selected||this.areaEditMode||this.areaViewEditMode||this.favoriteEditMode)return super.scheduleUpdate();
+    this._moreMotionClear();
+    const snapshot=this._moreMotionSnapshot(columns);
+    const result=super.scheduleUpdate();
+    const play=()=>{
+      if(!this.isConnected)return;
+      const next=this.shadowRoot?.querySelector(".dd-homepage-columns");
+      if(!next||next.classList.contains("dd-more-selected")!==selected)return;
+      this._moreFitSensors();
+      this._moreMotionPlay(snapshot,next);
+    };
+    if(result&&typeof result.then==="function")return result.then(play);
+    play();return result;
   }
 
     _moreHome() {
@@ -3257,7 +3299,13 @@ async connectedCallback(){
     color: var(--secondary-text-color) !important;
   }
 }
-/* DD_MORE_ROOM_MOTION_V1 */ @media (orientation: landscape) and (min-width: 480px) { .dd-homepage-columns.flex { transition: none !important; } .dd-more-selected > .dd-more-detail, .dd-more-selected .dd-area-view.block { animation: none !important; } }
+/* DD_MORE_ROOM_MOTION_V2 */
+@media (orientation: landscape) and (min-width: 480px) {
+ .dd-homepage-columns.flex { transition: none !important; }
+ .dd-more-selected > .dd-more-detail, .dd-more-selected .dd-area-view.block { animation: none !important; }
+ .dd-more-motion-layer { position: fixed !important; inset: 0 !important; z-index: 15; pointer-events: none !important; overflow: hidden !important; background: transparent !important; }
+ .dd-more-motion-layer .dd-more-motion-ghost { position: absolute !important; transform-origin: top left !important; pointer-events: none !important; transition: none !important; will-change: transform,opacity; }
+}
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
         .dd-overview-grid {
