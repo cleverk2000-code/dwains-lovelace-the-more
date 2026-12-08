@@ -1,0 +1,6 @@
+- title: Devices
+  icon: mdi:format-list-bulleted-type
+  path: devices
+  type: custom:ddmore-dwains-dashboard-layout
+  cards:
+    - type: custom:ddmore-devices-card

@@ -1,0 +1,7 @@
+- title: More page
+  path: more_page
+  icon: mdi:dots-horizontal
+  visible: true
+  type: custom:ddmore-dwains-dashboard-layout
+  cards:
+    - type: custom:ddmore-more-pages-card

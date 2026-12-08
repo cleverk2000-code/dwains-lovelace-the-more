@@ -1,0 +1,18 @@
+{
+  "domain": "dwains_more",
+  "name": "Dwains More",
+  "documentation": "https://github.com/cleverk2000-code/dwains-lovelace-the-more",
+  "issue_tracker": "https://github.com/cleverk2000-code/dwains-lovelace-the-more/issues",
+  "dependencies": [
+    "lovelace",
+    "http",
+    "frontend"
+  ],
+  "codeowners": [
+    "@dwainscheeren"
+  ],
+  "config_flow": true,
+  "version": "3.11.1",
+  "iot_class": "cloud_polling",
+  "homeassistant": "2026.5.0"
+}
