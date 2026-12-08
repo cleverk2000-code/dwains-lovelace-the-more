@@ -472,4 +472,4 @@ class DwainsNavigationCard extends LitElement {
 }
 
 defineDwainsElement('ddmore-dwainsboard-navigation-card', DwainsNavigationCard);
-window.dispatchEvent(new CustomEvent("dwains-dashboard-runtime-ready"));
+window.dispatchEvent(new CustomEvent("dwains-more-runtime-ready"));

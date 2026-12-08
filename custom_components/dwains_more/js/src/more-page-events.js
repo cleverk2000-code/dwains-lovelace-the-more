@@ -1,8 +1,8 @@
 "use strict";
 
-const MORE_PAGE_SAVED_EVENT = "dwains-dashboard-more-page-saved";
+const MORE_PAGE_SAVED_EVENT = "dwains-more-more-page-saved";
 const MORE_PAGE_METADATA_CHANGED_EVENT =
-  "dwains-dashboard-more-page-metadata-changed";
+  "dwains-more-more-page-metadata-changed";
 
 function dispatchMorePageSaved(target, page) {
   if (!target || typeof target.dispatchEvent !== "function") {

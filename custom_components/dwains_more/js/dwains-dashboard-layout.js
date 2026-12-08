@@ -65,12 +65,12 @@
       this._headerRetries = 0;
     }
     connectedCallback() {
-      window.addEventListener("dwains-dashboard-runtime-ready", this._runtimeReady);
+      window.addEventListener("dwains-more-runtime-ready", this._runtimeReady);
       this._ensureNavigation();
       this._syncHeader();
     }
     disconnectedCallback() {
-      window.removeEventListener("dwains-dashboard-runtime-ready", this._runtimeReady);
+      window.removeEventListener("dwains-more-runtime-ready", this._runtimeReady);
       clearTimeout(this._headerTimer);
       if (this._headerObserver) this._headerObserver.disconnect();
       this._headerObserver = undefined;
