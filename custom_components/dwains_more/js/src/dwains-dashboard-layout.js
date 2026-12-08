@@ -64,6 +64,7 @@ class DwainsDashboardLayout extends LitElement {
         bottom: 0;
         z-index: 30;
       }
+/* DD_MORE_BOTTOM_NAV_V1 */ :host(:not([mobile-navigation])) #dwains_navigation{position:fixed;left:var(--dd-more-nav-left,0px);right:var(--dd-more-nav-right,0px);top:auto;bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--ha-card-background,var(--card-background-color))} :host(:not([mobile-navigation])) #dwains_more{padding-top:1px;padding-bottom:calc(var(--dd-more-nav-height,5rem) + .5rem)}
     `;
   }
 

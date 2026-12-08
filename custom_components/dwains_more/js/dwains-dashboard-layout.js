@@ -52,7 +52,7 @@
         '#dwains_navigation{position:sticky;top:0;z-index:8}' +
         '#dwains_more{margin:0 auto;font-family:"Open Sans",sans-serif;padding-top:10px;padding-bottom:50px}' +
         ":host([mobile-navigation]) #dwains_navigation{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:30}" +
-        ":host([mobile-navigation]) #dwains_more{padding-top:1px;padding-bottom:calc(var(--dd-mobile-navigation-height) + var(--dd-mobile-navigation-content-gap) + env(safe-area-inset-bottom))}";
+        ":host([mobile-navigation]) #dwains_more{padding-top:1px;padding-bottom:calc(var(--dd-mobile-navigation-height) + var(--dd-mobile-navigation-content-gap) + env(safe-area-inset-bottom))}" + "/* DD_MORE_BOTTOM_NAV_V1 */ :host(:not([mobile-navigation])) #dwains_navigation{position:fixed;left:var(--dd-more-nav-left,0px);right:var(--dd-more-nav-right,0px);top:auto;bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--ha-card-background,var(--card-background-color))} :host(:not([mobile-navigation])) #dwains_more{padding-top:1px;padding-bottom:calc(var(--dd-more-nav-height,5rem) + .5rem)}";
       sr.appendChild(style);
       this._navigationHost = document.createElement("div");
       this._navigationHost.id = "dwains_navigation";

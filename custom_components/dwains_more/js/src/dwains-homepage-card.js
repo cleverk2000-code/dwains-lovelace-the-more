@@ -2932,7 +2932,7 @@ async connectedCallback(){
             <div class="dd-homepage-horizontal-scroll dd-dashboard-style-refresh">
             <div class="dd-homepage-columns flex flex-wrap ${window.location.hash && this.data.some(item => item.area.area_id === window.location.hash.slice(1)) ? "dd-more-selected" : ""}">
               <div class="dd-more-overview w-full ${this.configuration['homepage_header']['v2_mode'] ? "" : "lg-w-1-2 xl-w-1-3"} ${window.location.hash ? (this.configuration['homepage_header']['v2_mode'] ? "hidden" : "hidden lg-block") : ""} p-4">
-                <div class="dd-more-room-controls"><button type="button" @click=${this._moreHome} aria-label="홈"><ha-icon icon="mdi:home"></ha-icon><span>홈</span></button><button type="button" @click=${this._moreMenu} aria-label="대시보드 메뉴"><ha-icon icon="mdi:menu"></ha-icon><span>대시보드</span></button></div><div class="dd-more-home-summary"><div class="dd-homepage-status mb-2">
+                <div class="dd-more-home-summary"><div class="dd-homepage-status mb-2">
                   <div>
                     ${this.configuration['homepage_header']['alarm_entity'] ? html`
                       <div class="area-button py-1 px-2" .entity=${this.configuration['homepage_header']['alarm_entity']} @click=${this._handleMoreInfo}>

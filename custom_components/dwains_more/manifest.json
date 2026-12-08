@@ -12,7 +12,7 @@
     "@dwainscheeren"
   ],
   "config_flow": true,
-  "version": "3.11.6",
+  "version": "3.11.7",
   "iot_class": "cloud_polling",
   "homeassistant": "2026.5.0"
 }

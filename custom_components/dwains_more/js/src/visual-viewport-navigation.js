@@ -74,6 +74,13 @@ function applyNavigationViewportState(target, state) {
     : root?.querySelector?.("#dwains_navigation");
 
   setBooleanAttribute(layout, "mobile-navigation", state.mobile);
+  if (layout?.getBoundingClientRect && wrapper?.getBoundingClientRect) {
+    const box = layout.getBoundingClientRect();
+    layout.style.setProperty("--dd-more-nav-left", Math.max(0,box.left)+"px");
+    layout.style.setProperty("--dd-more-nav-right", Math.max(0,window.innerWidth-box.right)+"px");
+    layout.style.setProperty("--dd-more-nav-height", wrapper.offsetHeight+"px");
+  }
+
   if (!state.compensate || !wrapper?.style) {
     clearCompensation(wrapper);
     return;
@@ -106,6 +113,8 @@ class VisualViewportNavigationOwner {
     }
     this._listeners.listen("window-resize", this._window, "resize", this._scheduleRefresh);
     this._listeners.connect();
+    const layout=target?.getRootNode?.()?.host;
+    if (this._window.ResizeObserver && layout?.localName==="ddmore-dwains-dashboard-layout") { this._resizeObserver=new this._window.ResizeObserver(this._scheduleRefresh); this._resizeObserver.observe(layout); if(target.parentElement)this._resizeObserver.observe(target.parentElement); }
     this.refresh();
   }
 
@@ -130,6 +139,7 @@ class VisualViewportNavigationOwner {
       this._window.cancelAnimationFrame(this._frame);
       this._frame = undefined;
     }
+    this._resizeObserver?.disconnect(); this._resizeObserver=undefined;
     this._listeners.disconnect();
     if (this._target) {
       applyNavigationViewportState(
