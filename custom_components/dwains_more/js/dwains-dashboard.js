@@ -5599,6 +5599,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
             background: color-mix(in srgb,var(--primary-color) 12%,var(--dd-subtle-surface)) !important;
           }
         }
+/* DD_MORE_PORTRAIT_TEXT_V1 */ @media (orientation: portrait), (max-width: 479px) { .dd-dashboard-style-refresh .dd-more-portrait-nav button { flex: 0 0 auto; min-width: 4.4rem; padding-inline: .45rem; font-size: .9rem; color: var(--primary-text-color) !important; } .dd-dashboard-style-refresh .dd-more-portrait-nav button span { color: var(--primary-text-color) !important; font-size: .9rem; font-weight: 500; line-height: 1.3; overflow: visible; text-overflow: clip; } .dd-dashboard-style-refresh .dd-more-portrait-nav button[aria-current="true"] { color: var(--primary-text-color) !important; } }
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
         .dd-overview-grid {
