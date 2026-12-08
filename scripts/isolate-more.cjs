@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.10';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.0';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.10"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.0"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -33,9 +33,9 @@ setup=setup.replace('await process_yaml(hass, config_entry)','await hass.async_a
 if(!setup.includes('clone_layout_once, hass.config.path("dwains-dashboard")'))throw Error('setup anchor not found');
 fs.writeFileSync(setupPath,setup);
 const cloneCode=[
-'"""Clone the existing DD3 layout once without mutating it."""',
+'"""Initialize an independent layout, optionally migrating DD3 once."""',
 'from pathlib import Path',
-'import os, shutil, tempfile, re',
+'import os, shutil, tempfile, re, json',
 'TAGS = '+JSON.stringify(replacements),
 'PATTERN = re.compile(r"(?<![a-z0-9_-])(?<!\\./)(" + "|".join(re.escape(k) for k in sorted(TAGS, key=len, reverse=True)) + r")(?![a-z0-9_-]|\\.js)")',
 '',
@@ -45,12 +45,18 @@ const cloneCode=[
 '        if not (target / "configs").is_dir():',
 '            raise RuntimeError("Dwains More directory exists but configs are missing")',
 '        return',
-'    if not (source / "configs").is_dir():',
-'        raise RuntimeError("Original Dwains config directory is unavailable")',
 '    staging = Path(tempfile.mkdtemp(prefix=".dwains-more-", dir=target.parent))',
 '    try:',
-'        shutil.copytree(source, staging / "data", symlinks=False)',
 '        copy = staging / "data"',
+'        if (source / "configs").is_dir():',
+'            shutil.copytree(source, copy, symlinks=False)',
+'        else:',
+'            configs = copy / "configs"',
+'            configs.mkdir(parents=True)',
+'            for name in ("areas", "entities", "devices", "settings"):',
+'                (configs / (name + ".yaml")).write_text("{}\\n", encoding="utf-8")',
+'            for folder in ("cards/areas", "cards/devices", "cards/entities", "cards/entities_popup", "cards/devices_card", "cards/devices_popup", "more_pages", "blueprints"):',
+'                (configs / folder).mkdir(parents=True, exist_ok=True)',
 '        for file in copy.rglob("*.yaml"):',
 '            raw = file.read_text(encoding="utf-8")',
 '            new = PATTERN.sub(lambda m: TAGS[m.group(0)], raw)',

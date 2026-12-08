@@ -47,7 +47,17 @@ jobs:
               module.clone_layout_once(old,new); g=new/'configs'/'areas.yaml'
               assert g.read_text()=='sort_order: 5\ncard: custom:ddmore-dwains-flexbox-card\n'
               assert 'ddmore-' not in f.read_text(); g.write_text('sort_order: 9\n'); module.clone_layout_once(old,new); assert g.read_text()=='sort_order: 9\n'
-          print('Independent clone and original preservation verified')
+              fresh=root/'fresh-more'
+              missing=root/'no-original'
+              module.clone_layout_once(missing,fresh)
+              import json
+              for name in ('areas','entities','devices','settings'):
+                  assert json.loads((fresh/'configs'/(name+'.yaml')).read_text())=={}
+              assert (fresh/'configs'/'more_pages').is_dir() and not missing.exists()
+              (fresh/'configs'/'areas.yaml').write_text('new_area: {}')
+              module.clone_layout_once(missing,fresh)
+              assert (fresh/'configs'/'areas.yaml').read_text()=='new_area: {}'
+          print('Fresh standalone setup, optional migration and existing layout preservation verified')
           PY
       - name: Upload tested integration
         uses: actions/upload-artifact@v4
