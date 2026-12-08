@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.6';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.7';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.6"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.7"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -74,6 +74,39 @@ let l=fs.readFileSync(loader,'utf8');
 l=l.replace('  load();\n  window.addEventListener("location-changed", load);\n  window.addEventListener("popstate", load);', '  let wasMore = isDwainsRoute();\n  const routeChanged = () => { const now = isDwainsRoute(); if (now !== wasMore) { wasMore = now; window.location.reload(); return; } load(); };\n  load();\n  window.addEventListener("location-changed", routeChanged);\n  window.addEventListener("popstate", routeChanged);');
 if(!l.includes('let wasMore'))throw Error('loader hook missing');
 fs.writeFileSync(loader,l);
+// More-only bottom navigation. Preserve original DD3 viewport tests and behavior.
+function edit(relative,fn){const p=path.join(dst,relative);const before=fs.readFileSync(p,'utf8');const after=fn(before);if(before===after)throw Error('No patch applied: '+relative);fs.writeFileSync(p,after);}
+function exact(s,a,b){if(s.split(a).length!==2)throw Error('Bottom nav anchor missing or duplicate: '+a.slice(0,100));return s.replace(a,()=>b);}
+const bottomCss='/* DD_MORE_BOTTOM_NAV_V1 */ :host(:not([mobile-navigation])) #dwains_navigation{position:fixed;left:var(--dd-more-nav-left,0px);right:var(--dd-more-nav-right,0px);top:auto;bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--ha-card-background,var(--card-background-color))} :host(:not([mobile-navigation])) #dwains_more{padding-top:1px;padding-bottom:calc(var(--dd-more-nav-height,5rem) + .5rem)}';
+function removeRoomControls(s){
+  const re=/<div class="dd-more-room-controls"><button[\s\S]*?<\/button><\/div>/g;
+  if([...s.matchAll(re)].length!==1)throw Error('Duplicate room controls markup anchor missing');
+  return s.replace(re,'');
+}
+edit('js/src/dwains-homepage-card.js',removeRoomControls);
+edit('js/dwains-dashboard-layout.js',s=>exact(s,'env(safe-area-inset-bottom))}";','env(safe-area-inset-bottom))}" + '+JSON.stringify(bottomCss)+';'));
+edit('js/src/dwains-dashboard-layout.js',s=>exact(s,'    \u0060;\n  }\n\n  render()',bottomCss+'\n    \u0060;\n  }\n\n  render()'));
+const boundsSource=String.raw`  if (layout?.getBoundingClientRect && wrapper?.getBoundingClientRect) {
+    const box = layout.getBoundingClientRect();
+    layout.style.setProperty("--dd-more-nav-left", Math.max(0,box.left)+"px");
+    layout.style.setProperty("--dd-more-nav-right", Math.max(0,window.innerWidth-box.right)+"px");
+    layout.style.setProperty("--dd-more-nav-height", wrapper.offsetHeight+"px");
+  }
+`;
+edit('js/src/visual-viewport-navigation.js',s=>{
+  s=exact(s,'  setBooleanAttribute(layout, "mobile-navigation", state.mobile);','  setBooleanAttribute(layout, "mobile-navigation", state.mobile);\n'+boundsSource);
+  s=exact(s,'    this._listeners.connect();\n    this.refresh();','    this._listeners.connect();\n    const layout=target?.getRootNode?.()?.host;\n    if (this._window.ResizeObserver && layout?.localName==="ddmore-dwains-dashboard-layout") { this._resizeObserver=new this._window.ResizeObserver(this._scheduleRefresh); this._resizeObserver.observe(layout); if(target.parentElement)this._resizeObserver.observe(target.parentElement); }\n    this.refresh();');
+  return exact(s,'    this._listeners.disconnect();','    this._resizeObserver?.disconnect(); this._resizeObserver=undefined;\n    this._listeners.disconnect();');
+});
+edit('js/dwains-dashboard.js',s=>{
+  s=removeRoomControls(s);
+  s=exact(s,'      }\n    \u0060}render(){return a.qy\u0060\n      <div id="dwains_navigation">','      }\n'+bottomCss+'\n    \u0060}render(){return a.qy\u0060\n      <div id="dwains_navigation">');
+  s=exact(s,'n(a,"mobile-navigation",t.mobile),t.compensate','n(a,"mobile-navigation",t.mobile),a?.getBoundingClientRect&&r?.getBoundingClientRect&&(()=>{const b=a.getBoundingClientRect();a.style.setProperty("--dd-more-nav-left",Math.max(0,b.left)+"px");a.style.setProperty("--dd-more-nav-right",Math.max(0,window.innerWidth-b.right)+"px");a.style.setProperty("--dd-more-nav-height",r.offsetHeight+"px")})(),t.compensate');
+  s=exact(s,'this._listeners.connect(),this.refresh()}refresh(){this._target&&s(this._target,o(this._window,this._document))}','this._listeners.connect(),(()=>{const a=e?.getRootNode?.()?.host;if(this._window.ResizeObserver&&a?.localName==="ddmore-dwains-dashboard-layout"){this._resizeObserver=new this._window.ResizeObserver(this._scheduleRefresh);this._resizeObserver.observe(a);e.parentElement&&this._resizeObserver.observe(e.parentElement)}})(),this.refresh()}refresh(){this._target&&s(this._target,o(this._window,this._document))}');
+  return exact(s,'this._listeners.disconnect(),this._target&&s(this._target,{mobile:!1','this._resizeObserver?.disconnect(),this._resizeObserver=void 0,this._listeners.disconnect(),this._target&&s(this._target,{mobile:!1');
+});
+console.log('Bottom navigation applied to preload, source and production bundle; duplicate controls removed.');
+
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);
