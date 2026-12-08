@@ -2,7 +2,7 @@
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm'), crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../custom_components');
 const src=path.join(root,'dwains_dashboard'), dst=path.join(root,'dwains_more');
-const tags=['dwains-dashboard-layout','dwainsboard-navigation-card','dwains-blueprint-card','dwains-create-custom-card-card','dwains-edit-area-button-card','dwains-edit-device-button-card','dwains-edit-device-card-card','dwains-edit-device-popup-card','dwains-edit-entity-card','dwains-edit-entity-card-card','dwains-edit-entity-popup-card','dwains-edit-more-page-card','dwains-flexbox-card','dwains-heading-card','dwains-house-information-card','dwains-house-information-more-info-card','dwains-notification-card','homepage-card','devices-card','more-page-card','more-pages-card','dd-lazy-card','card-tools-popup'];
+const tags=['dwains-blueprint-card-editor','dwains-card-picker','dwains-card-config-editor','dwains-card-preview','dwains-dashboard-layout','dwainsboard-navigation-card','dwains-blueprint-card','dwains-create-custom-card-card','dwains-edit-area-button-card','dwains-edit-device-button-card','dwains-edit-device-card-card','dwains-edit-device-popup-card','dwains-edit-entity-card','dwains-edit-entity-card-card','dwains-edit-entity-popup-card','dwains-edit-more-page-card','dwains-flexbox-card','dwains-heading-card','dwains-house-information-card','dwains-house-information-more-info-card','dwains-notification-card','homepage-card','devices-card','more-page-card','more-pages-card','dd-lazy-card','card-tools-popup'];
 const replacements=Object.fromEntries(tags.map(x=>[x,'ddmore-'+x]));
 function transform(s){
   s=s.replace(/dwains_dashboard/g,'dwains_more');
@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.2';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.3';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.2"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.3"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -81,6 +81,10 @@ c=c.replace(/FRONTEND_ASSET_REVISION = "[^"]+"/,'FRONTEND_ASSET_REVISION = "'+di
 fs.writeFileSync(constPath,c);
 const check=fs.readFileSync(bundle,'utf8');
 new vm.Script(check);
+// Inspect actual production registration sites, not merely the intended tag list.
+const registrations=[...check.matchAll(/\b[a-zA-Z_$][\w$]*\("((?:dwains-|ddmore-|dd-)[a-z0-9-]+)",[a-zA-Z_$][\w$]*\)/g)].map(m=>m[1]);
+if(registrations.length<27 || registrations.some(name=>!name.startsWith('ddmore-'))) throw Error('Unisolated production registration: '+registrations.join(','));
+console.log('All production registration sites verified:',registrations.length);
 if (/startsWith\(["']dwains-["']\)/.test(check)) throw Error('Original custom element prefix retained in bundle');
 const assert=require('node:assert/strict');
 const registrySource=fs.readFileSync(path.join(dst,'js/src/custom-element-registration.js'),'utf8');
