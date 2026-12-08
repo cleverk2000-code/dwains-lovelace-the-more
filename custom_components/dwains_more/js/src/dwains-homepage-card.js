@@ -244,7 +244,7 @@ function getDwainsHass() {
 
 	    
     _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
-    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotionClear(); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotionClear(); this._moreForecastStop(); }
 
   _moreFitSensors(){
     if(!this.isConnected||!this.shadowRoot)return;
@@ -359,6 +359,9 @@ function getDwainsHass() {
   }
 
 _moreResetDetailScroll(){const id=window.location.hash.slice(1);if(id===this._moreDetailScrollId)return;this._moreDetailScrollId=id;if(id&&window.matchMedia("(orientation: landscape) and (min-width: 480px)").matches){const panel=this.shadowRoot?.querySelector(".dd-homepage-columns.dd-more-selected > .dd-more-detail");if(panel)panel.scrollTop=0;}}
+_moreForecastStop(){const old=this._moreForecastSubscription;this._moreForecastSubscription=undefined;this._moreForecastDays=[];if(old?.unsubscribe)Promise.resolve().then(()=>old.unsubscribe()).catch(()=>{});}
+_moreForecastSync(){const id=this.configuration?.homepage_header?.weather_entity,conn=this._hass?.connection,state=id&&this._hass?.states[id];const old=this._moreForecastSubscription;if(!this.isConnected||!id||!conn||!state||!(Number(state.attributes?.supported_features)&1)){if(old)this._moreForecastStop();return;}if(old?.id===id&&old?.conn===conn)return;this._moreForecastStop();const sub={id,conn};this._moreForecastSubscription=sub;this._moreForecastError=false;Promise.resolve().then(()=>conn.subscribeMessage(event=>{if(this._moreForecastSubscription!==sub)return;this._moreForecastDays=Array.isArray(event?.forecast)?event.forecast.slice(0,7):[];this._moreForecastError=false;this.requestUpdate();},{type:"weather/subscribe_forecast",forecast_type:"daily",entity_id:id})).then(unsubscribe=>{if(this._moreForecastSubscription!==sub)return unsubscribe();sub.unsubscribe=unsubscribe;}).catch(()=>{if(this._moreForecastSubscription===sub){this._moreForecastError=true;this.requestUpdate();}});}
+_moreWeatherHeader(tag,state,icon,label,time,date,icons){const cfg=this.configuration.homepage_header,attrs=state?.attributes||{},id=cfg.weather_entity,days=Array.isArray(this._moreForecastDays)?this._moreForecastDays:[],unit=attrs.temperature_unit||this._hass.config.unit_system.temperature||"°C",locale=this._hass.locale.language||"ko",zone=this._hass.config.time_zone;const number=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));const format=v=>number(v)?Number(v).toLocaleString(locale,{maximumFractionDigits:1}):"—";const dayLabel=v=>{try{return new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:zone}).format(new Date(v));}catch{return "—";}};const info=[number(attrs.humidity)?`습도 ${format(attrs.humidity)}%`:"",number(attrs.wind_speed)?`풍속 ${format(attrs.wind_speed)} ${attrs.wind_speed_unit||""}`:""].filter(Boolean);const forecast=days.length?days.map(day=>tag`<div class="dd-more-forecast-day"><span class="dd-more-forecast-label">${dayLabel(day.datetime)}</span><ha-icon .icon=${icons[day.condition]||"mdi:weather-cloudy-alert"}></ha-icon><span class="dd-more-forecast-high">${format(day.temperature)}°</span><span class="dd-more-forecast-low">${format(day.templow)}°</span></div>`):tag`<span class="dd-more-forecast-empty">${this._moreForecastError||!(Number(attrs.supported_features)&1)?"일별 예보 없음":"예보 불러오는 중"}</span>`;return !id&&cfg.disable_clock?tag``:tag`<div class="dd-more-weather-header ${!id?"dd-more-weather-no-entity":""} ${cfg.disable_clock?"dd-more-weather-no-clock":""}">${id?tag`<button type="button" class="dd-more-current-weather" .entity=${id} @click=${this._handleMoreInfo} aria-label="현재 날씨 상세"><div class="dd-more-current-weather-main"><ha-icon .icon=${icon||"mdi:weather-cloudy-alert"}></ha-icon><span class="dd-more-current-temp">${number(attrs.temperature)?format(attrs.temperature)+unit:"—"}</span></div><span class="dd-more-current-condition">${label||"날씨 정보 없음"}</span>${info.map(v=>tag`<span class="dd-more-current-meta">${v}</span>`)}</button><button type="button" class="dd-more-forecast" .entity=${id} @click=${this._handleMoreInfo} aria-label="일별 날씨 예보">${forecast}</button>`:""}${cfg.disable_clock?"":tag`<div id="clock" class="dd-more-weather-clock"><h2 class="font-semibold">${time}</h2><span class="text-gray capitalize">${date}</span></div>`}</div>`;}
     _moreHome() {
       this._backButtonClick();
       this.requestUpdate();
@@ -428,7 +431,7 @@ async connectedCallback(){
 	      );
 	    }
 
-	    updated(){ this._moreResetDetailScroll();this._moreQueueSensorFit();
+	    updated(){ this._moreForecastSync();this._moreResetDetailScroll();this._moreQueueSensorFit();
 	      this._scheduleIconRepoke();
 	      this._layoutMasonry();
           this._syncRoomSortables();
@@ -2974,7 +2977,7 @@ async connectedCallback(){
             <div class="dd-homepage-horizontal-scroll dd-dashboard-style-refresh">
             <div class="dd-homepage-columns flex flex-wrap ${window.location.hash && this.data.some(item => item.area.area_id === window.location.hash.slice(1)) ? "dd-more-selected" : ""}">
               <div class="dd-more-overview w-full ${this.configuration['homepage_header']['v2_mode'] ? "" : "lg-w-1-2 xl-w-1-3"} ${window.location.hash ? (this.configuration['homepage_header']['v2_mode'] ? "hidden" : "hidden lg-block") : ""} p-4">
-                <div class="dd-more-home-summary"><div class="dd-homepage-status mb-2">
+                <div class="dd-more-home-summary"><div class="dd-more-alarm-row">
                   <div>
                     ${this.configuration['homepage_header']['alarm_entity'] ? html`
                       <div class="area-button py-1 px-2" .entity=${this.configuration['homepage_header']['alarm_entity']} @click=${this._handleMoreInfo}>
@@ -2983,30 +2986,10 @@ async connectedCallback(){
                     }
                   </div>
 
-                  <div id="weather">
-                    ${this.configuration['homepage_header']['weather_entity'] ? html`
-                      <div class="area-button py-1 px-2" .entity=${this.configuration['homepage_header']['weather_entity']} @click=${this._handleMoreInfo}>
-                        <ha-icon icon="${weatherIcon}"></ha-icon> ${weatherStateTranslated}, ${weatherTemperature}
-                      </div>`: ""
-                    }
                   </div>
-
-                </div>
-                <div class="mb-4 grid grid-cols-1 lg-grid-cols-2">
-                  <div>
-                    ${this.configuration['homepage_header']['disable_welcome_message'] ? '' : html`<h1 class="font-semibold text-xl">${greeting}, ${this._hass.user.name}</h1>`}
-                    ${this.notificationCard}
-                  </div>
-                  ${this.configuration['homepage_header']['disable_clock'] ? "" : html`
-                    <div class="text-right">
-                      <div id="clock" class="mb-2 hidden lg-block">
-                        <h2 class="font-semibold text-xl">${this.configuration['homepage_header']['am_pm_clock'] ? html`${currTimeAmPm}` : html`${h}:${m}`}</h2>
-                        <span class="text-gray capitalize">${dateNice}</span>
-                      </div>
-                    </div>`
-                  }
-                </div>
-
+                ${this._moreWeatherHeader(html,weatherState,weatherIcon,weatherStateTranslated,this.configuration.homepage_header.am_pm_clock?currTimeAmPm:h+":"+m,dateNice,WEATHER_ICONS)}
+                <div class="dd-more-welcome">${this.configuration['homepage_header']['disable_welcome_message'] ? '' : html`<h1 class="font-semibold text-xl">${greeting}, ${this._hass.user.name}</h1>`}
+                    ${this.notificationCard}</div>
                 ${this.badgesCard}
 
                 ${this._renderFavorites()}</div>
@@ -3330,6 +3313,54 @@ async connectedCallback(){
     scrollbar-width: thin;
   }
 }
+/* DD_MORE_WEATHER_HEADER_V1 */
+.dd-more-weather-header {
+ display:grid; grid-template-columns:minmax(8rem,max-content) minmax(0,1fr) minmax(7rem,max-content);
+ align-items:center; gap:.75rem; padding:.7rem .85rem; margin:0 0 .5rem;
+ background:var(--dd-subtle-surface,var(--ha-card-background,var(--card-background-color)));
+ border-radius:var(--dd-subtle-radius,var(--ha-card-border-radius,12px));
+ box-shadow:var(--dd-subtle-shadow,none); color:var(--primary-text-color); box-sizing:border-box;
+}
+.dd-more-weather-header button {font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;min-width:0;}
+.dd-more-weather-header button:focus-visible {outline:2px solid var(--primary-color);outline-offset:3px;border-radius:var(--dd-subtle-radius-small,8px);}
+.dd-more-current-weather {display:flex;flex-direction:column;align-items:flex-start;gap:.14rem;justify-content:center;}
+.dd-more-current-weather-main {display:flex;align-items:center;gap:.45rem;white-space:nowrap;}
+.dd-more-current-weather-main ha-icon {--mdc-icon-size:2.1rem;color:var(--primary-color);}
+.dd-more-current-temp {font-size:1.65rem;line-height:1.2;font-weight:600;}
+.dd-more-current-condition {font-size:.85rem;}
+.dd-more-current-meta {font-size:.73rem;color:var(--secondary-text-color);white-space:nowrap;}
+.dd-more-weather-header .dd-more-forecast {display:flex;align-items:center;justify-content:space-evenly;gap:.2rem;overflow-x:auto;scrollbar-width:thin;}
+.dd-more-forecast-day {display:flex;flex:1 0 2.2rem;flex-direction:column;align-items:center;gap:.13rem;font-size:.8rem;white-space:nowrap;}
+.dd-more-forecast-day ha-icon {--mdc-icon-size:1.55rem;color:var(--primary-color);}
+.dd-more-forecast-high {font-weight:600;}
+.dd-more-forecast-low,.dd-more-forecast-label,.dd-more-forecast-empty {color:var(--secondary-text-color);}
+.dd-more-forecast-empty {font-size:.8rem;}
+.dd-more-weather-clock {align-self:center;text-align:right;white-space:nowrap;}
+.dd-more-weather-clock h2 {font-size:1.8rem;line-height:1.15;margin:0;}
+.dd-more-weather-clock span {font-size:.78rem;}
+.dd-more-weather-no-entity {grid-template-columns:1fr;}
+.dd-more-weather-no-clock {grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);}
+.dd-more-home-summary .dd-more-alarm-row:not(:has(.area-button)) {display:none;}
+.dd-more-home-summary .dd-more-alarm-row {display:flex;margin-bottom:.3rem;}
+.dd-more-home-summary .dd-more-welcome:empty {display:none;}
+@media (orientation:portrait),(max-width:620px) {
+ .dd-more-weather-header {grid-template-columns:minmax(0,1fr) auto;gap:.35rem .5rem;padding:.45rem .6rem;}
+ .dd-more-current-weather {grid-row:1;grid-column:1;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;column-gap:.35rem;row-gap:.1rem;}
+ .dd-more-current-weather-main {grid-row:1 / span 2;gap:.25rem;}
+ .dd-more-current-weather-main ha-icon {--mdc-icon-size:1.55rem;}
+ .dd-more-current-temp {font-size:1.25rem;}
+ .dd-more-current-condition,.dd-more-current-meta {font-size:.69rem;}
+ .dd-more-current-meta:last-child:not(:nth-child(3)) {display:none;}
+ .dd-more-weather-clock {grid-row:1;grid-column:2;align-self:center;}
+ .dd-more-weather-clock h2 {font-size:1.35rem;}
+ .dd-more-weather-clock span {font-size:.68rem;}
+ .dd-more-weather-header .dd-more-forecast {grid-row:2;grid-column:1/-1;gap:.1rem;justify-content:space-between;}
+ .dd-more-forecast-day {flex:1 0 1.8rem;gap:.06rem;font-size:.7rem;}
+ .dd-more-forecast-day ha-icon {--mdc-icon-size:1.15rem;}
+ .dd-more-weather-no-entity .dd-more-weather-clock {grid-column:1/-1;}
+ .dd-more-weather-no-clock .dd-more-current-weather {grid-column:1/-1;}
+}
+
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
         .dd-overview-grid {
