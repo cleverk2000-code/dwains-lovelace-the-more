@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.5';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.6';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.5"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.6"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
