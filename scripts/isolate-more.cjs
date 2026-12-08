@@ -233,6 +233,34 @@ function balanceVisibleSummary(s){
  if(s.split(a).length!==2)throw Error("summary anchor mismatch");return s.replace(a,()=>b);
 }
 for(const file of ['js/src/styles/dwains-subtle-style.js','js/dwains-dashboard.js'])edit(file,balanceVisibleSummary);
+
+// Condition-specific weather colors in native homepage icons.
+function colorWeather(s){
+ const pairs=[
+ ['<ha-icon .icon=${icons[day.condition]||"mdi:weather-cloudy-alert"}></ha-icon>','<ha-icon data-weather-condition=${day.condition||"unknown"} .icon=${icons[day.condition]||"mdi:weather-cloudy-alert"}></ha-icon>'],
+ ['<ha-icon .icon=${icon||"mdi:weather-cloudy-alert"}></ha-icon>','<ha-icon data-weather-condition=${state?.state||"unknown"} .icon=${icon||"mdi:weather-cloudy-alert"}></ha-icon>'],
+ ['.dd-more-forecast-day ha-icon {--mdc-icon-size:1.55rem;color:var(--primary-color);}',`.dd-more-forecast-day ha-icon {--mdc-icon-size:1.55rem;color:var(--primary-color);}
+ /* DD_MORE_WEATHER_COLORS_V1: native icon shapes, condition-specific theme-aware colors. */
+ .dd-more-weather-header ha-icon[data-weather-condition] {color:var(--secondary-text-color);}
+ .dd-more-weather-header ha-icon[data-weather-condition="cloudy"] {color:var(--primary-text-color);}
+ .dd-more-weather-header ha-icon[data-weather-condition="sunny"],
+ .dd-more-weather-header ha-icon[data-weather-condition="partlycloudy"] {color:color-mix(in srgb,#efb932 78%,var(--primary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="rainy"],
+ .dd-more-weather-header ha-icon[data-weather-condition="pouring"],
+ .dd-more-weather-header ha-icon[data-weather-condition="hail"] {color:color-mix(in srgb,#609fee 82%,var(--primary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="snowy"],
+ .dd-more-weather-header ha-icon[data-weather-condition="snowy-rainy"] {color:color-mix(in srgb,#a5d5ee 55%,var(--primary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="lightning"],
+ .dd-more-weather-header ha-icon[data-weather-condition="lightning-rainy"] {color:color-mix(in srgb,#efb54c 75%,var(--primary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="clear-night"] {color:color-mix(in srgb,#d7c99c 65%,var(--primary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="fog"],
+ .dd-more-weather-header ha-icon[data-weather-condition="windy"],
+ .dd-more-weather-header ha-icon[data-weather-condition="windy-variant"] {color:color-mix(in srgb,#9caebd 50%,var(--secondary-text-color));}
+ .dd-more-weather-header ha-icon[data-weather-condition="exceptional"] {color:var(--warning-color,#e1a129);}`]
+ ];
+ for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error("weather color anchor mismatch "+a.slice(0,100));s=s.replace(a,()=>b);}return s;
+}
+for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js'])edit(file,colorWeather);
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);
