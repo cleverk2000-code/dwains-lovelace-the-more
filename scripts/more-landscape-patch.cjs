@@ -10,7 +10,7 @@ function once(s,a,b) { const i=s.indexOf(a); if(i<0 || s.indexOf(a,i+a.length)>=
 const methods = `
     _moreConnect() {
       if (this._moreMedia) return;
-      this._moreMedia = window.matchMedia('(orientation: landscape) and (min-width: 700px)');
+      this._moreMedia = window.matchMedia('(orientation: landscape) and (min-width: 480px)');
       this._moreRoute = () => {
         if (!this.isConnected) return;
         const id = window.location.hash.slice(1);
@@ -88,24 +88,29 @@ const methods = `
     }
 `;
 const css = `
-        /* DD_MORE_LANDSCAPE_V1: preserve the native room cards and detail editors. */
+        /* DD_MORE_LANDSCAPE_V1 DD_MORE_MOBILE_V2: preserve the native room cards and detail editors. */
         .dd-more-room-controls { display: none; }
-        @media (orientation: landscape) and (min-width: 700px) {
-          .dd-homepage-columns { display: grid; grid-template-columns: minmax(0,1fr) 0; align-items: start; transition: grid-template-columns 280ms ease; }
+        @media (orientation: landscape) and (min-width: 480px) {
+          .dd-homepage-columns.flex { display: grid !important; grid-template-columns: minmax(0,1fr) minmax(0,0fr); align-items: start; transition: grid-template-columns 280ms ease; width: 100%; min-width: 0; }
           .dd-homepage-columns > .dd-more-overview { display: block !important; width: 100% !important; min-width: 0; }
           .dd-homepage-columns > .dd-more-detail { display: none !important; min-width: 0; width: 100% !important; }
-          .dd-homepage-columns.dd-more-selected { grid-template-columns: clamp(220px,26vw,300px) minmax(0,1fr); }
-          .dd-more-selected > .dd-more-overview { position: sticky; top: 3.5rem; max-height: calc(100dvh - 4rem); overflow: auto; overscroll-behavior: contain; padding: .5rem .625rem; }
-          .dd-more-selected > .dd-more-detail { display: block !important; padding: .5rem .75rem; animation: dd-more-reveal 280ms ease both; }
+          .dd-homepage-columns.dd-more-selected { grid-template-columns: clamp(145px,29%,280px) minmax(0,1fr) !important; }
+          .dd-more-selected > .dd-more-overview { position: sticky; top: 0; max-height: calc(100dvh - 3.5rem - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; padding: .5rem .625rem; }
+          .dd-more-selected > .dd-more-detail { display: block !important; min-width: 0; max-width: 100%; padding: .5rem .5rem; animation: dd-more-reveal 280ms ease both; }
           .dd-more-selected .dd-area-view.block { animation: dd-more-reveal 220ms ease both; }
           .dd-more-selected .dd-more-home-summary { display: none; }
           .dd-more-selected .dd-more-room-controls { display: flex; align-items: center; justify-content: space-evenly; position: sticky; top: 0; z-index: 5; padding: .3rem; gap: .5rem; background: var(--primary-background-color); }
-          .dd-more-room-controls button { display: grid; place-items: center; min-height: 44px; min-width: 44px; flex: 1; border: 0; border-radius: var(--ha-card-border-radius,8px); color: var(--primary-color); background: var(--ha-card-background,var(--card-background-color)); cursor: pointer; font: inherit; font-size: .75rem; }
+          .dd-more-room-controls button { display: grid; place-items: center; min-height: 40px; min-width: 40px; flex: 1; border: 0; border-radius: var(--ha-card-border-radius,8px); color: var(--primary-color); background: var(--ha-card-background,var(--card-background-color)); cursor: pointer; font: inherit; font-size: .75rem; }
           .dd-more-room-controls button:focus-visible { outline: 2px solid var(--primary-color); }
           .dd-more-room-controls ha-icon { --mdc-icon-size: 24px; }
-          .dd-more-selected .dd-overview-grid { grid-template-columns: minmax(0,1fr) !important; gap: .5rem; }
-          .dd-more-selected .dd-overview-grid .area-button { min-height: 7rem; height: auto; padding: .65rem; }
-          .dd-more-selected .area-button > .h-full { min-height: 6rem; max-width: 76%; }
+          .dd-more-selected .dd-overview-grid { grid-template-columns: minmax(0,1fr) !important; gap: .35rem; }
+          .dd-homepage-columns:not(.dd-more-selected) .dd-overview-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)) !important; }
+          .dd-more-selected #areas { margin-top: .25rem; }
+          .dd-more-selected #areas > .flex:first-child { margin-bottom: .25rem; }
+          .dd-more-selected .dd-more-detail .dd-area-view { min-width: 0; max-width: 100%; }
+          .dd-more-selected .dd-more-detail .area-view-entity-sortable { min-width: 0; }
+          .dd-more-selected .dd-overview-grid .area-button { min-height: 5.25rem; height: auto; padding: .45rem; }
+          .dd-more-selected .area-button > .h-full { min-height: 4.5rem; max-width: 76%; }
           .dd-more-selected .area-button > .h-full .ha-icon ha-icon { width: 2rem; height: 2rem; }
           .dd-more-selected .area-button h3 { font-size: 1rem; }
           .dd-more-selected .area-button .sensors { font-size: .8rem; }
@@ -151,7 +156,7 @@ function patchHomepage(s,compiled) {
   s=s.slice(0,si)+css+s.slice(si);
   return s;
 }
-const navCss = '\n        @media (orientation: landscape) and (min-width: 700px) { .toggle-sidebar.dd-more-home-menu { display: block; } }\n';
+const navCss = '\n        @media (orientation: landscape) and (min-width: 480px) { .toggle-sidebar.dd-more-home-menu { display: block; } }\n';
 function patchNav(s,compiled) {
   const cls = compiled ? 'class="toggle-sidebar sidebar-${this._hass.dockedSidebar}"' : 'class="toggle-sidebar sidebar-${this._hass.dockedSidebar}"';
   s=once(s,cls,'class="toggle-sidebar sidebar-${this._hass.dockedSidebar} ${window.location.pathname === "/dwains-dashboard/home" ? "dd-more-home-menu" : ""}"');
