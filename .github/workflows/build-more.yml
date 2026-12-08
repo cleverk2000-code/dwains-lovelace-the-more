@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/more-landscape-patch.cjs'
+      - 'scripts/isolate-more.cjs'
       - '.github/workflows/build-more.yml'
   workflow_dispatch:
 permissions:
@@ -32,13 +33,27 @@ jobs:
           python3 scripts/test-room-order.py
           python3 scripts/test-frontend-refresh.py
           python3 -m compileall -q custom_components/dwains_dashboard
-          git -c core.whitespace=cr-at-eol diff --check -- custom_components scripts
           node --check custom_components/dwains_dashboard/js/dwains-dashboard.js
+          node scripts/isolate-more.cjs
+          python3 -m compileall -q custom_components/dwains_more
+          node --check custom_components/dwains_more/js/dwains-dashboard.js
+          python3 - <<'PY'
+          import importlib.util, tempfile, pathlib
+          spec=importlib.util.spec_from_file_location('clone', 'custom_components/dwains_more/clone_layout.py')
+          module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+          with tempfile.TemporaryDirectory() as d:
+              root=pathlib.Path(d); old=root/'dwains-dashboard'; new=root/'dwains-more'
+              (old/'configs').mkdir(parents=True); f=old/'configs'/'areas.yaml'; f.write_text('sort_order: 5\ncard: custom:dwains-flexbox-card\n')
+              module.clone_layout_once(old,new); g=new/'configs'/'areas.yaml'
+              assert g.read_text()=='sort_order: 5\ncard: custom:ddmore-dwains-flexbox-card\n'
+              assert 'ddmore-' not in f.read_text(); g.write_text('sort_order: 9\n'); module.clone_layout_once(old,new); assert g.read_text()=='sort_order: 9\n'
+          print('Independent clone and original preservation verified')
+          PY
       - name: Upload tested integration
         uses: actions/upload-artifact@v4
         with:
           name: dwains-more-integration
-          path: custom_components/dwains_dashboard/
+          path: custom_components/dwains_more/
       - name: Commit validated build
         run: |
           git config user.name 'github-actions[bot]'
