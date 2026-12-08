@@ -16,7 +16,7 @@ class DwainsBlueprintCard extends LitElement {
         }
 
         static getConfigElement() {
-            return document.createElement("dwains-blueprint-card-editor");
+            return document.createElement("ddmore-dwains-blueprint-card-editor");
         }
 
          /**
@@ -268,7 +268,7 @@ class DwainsBlueprintCard extends LitElement {
         }
       }
 
-defineDwainsElement("dwains-blueprint-card-editor", DwainsBlueprintCardEditor);
+defineDwainsElement("ddmore-dwains-blueprint-card-editor", DwainsBlueprintCardEditor);
       // window.customCards = window.customCards || [];
       // window.customCards.push({
       //   type: "ddmore-dwains-blueprint-card",

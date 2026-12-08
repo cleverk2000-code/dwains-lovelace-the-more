@@ -826,9 +826,9 @@ class DwainsCardPreview extends LitElement {
   `;
 }
 
-defineDwainsElement("dwains-card-picker", DwainsCardPicker);
-defineDwainsElement("dwains-card-config-editor", DwainsCardConfigEditor);
-defineDwainsElement("dwains-card-preview", DwainsCardPreview);
+defineDwainsElement("ddmore-dwains-card-picker", DwainsCardPicker);
+defineDwainsElement("ddmore-dwains-card-config-editor", DwainsCardConfigEditor);
+defineDwainsElement("ddmore-dwains-card-preview", DwainsCardPreview);
 
 export {
   BUILT_IN_CARDS,

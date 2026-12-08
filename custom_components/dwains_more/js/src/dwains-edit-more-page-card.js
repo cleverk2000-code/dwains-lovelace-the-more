@@ -153,9 +153,9 @@ class DwainsEditMorePageCard extends LitElement {
           font-size: 0.95rem;
           font-weight: 600;
         }
-        .edit-element dwains-card-picker,
-        .edit-element dwains-card-config-editor,
-        .edit-element dwains-card-preview,
+        .edit-element ddmore-dwains-card-picker,
+        .edit-element ddmore-dwains-card-config-editor,
+        .edit-element ddmore-dwains-card-preview,
         .edit-element ha-yaml-editor,
         .edit-element ha-code-editor {
           display: block;
@@ -359,7 +359,7 @@ class DwainsEditMorePageCard extends LitElement {
     if(this._saving) return;
     this._syncMorePageSettingsFromDom();
     const editor = this.renderRoot
-        ?.querySelector("dwains-card-config-editor");
+        ?.querySelector("ddmore-dwains-card-config-editor");
     const editorConfig = await (
         editor?.commitConfig?.() ?? editor?.getConfig?.()
     );
@@ -702,11 +702,11 @@ class DwainsEditMorePageCard extends LitElement {
         return html`
         <div class="edit-element">
             <h1 style="font-size: 17px; font-weight: bold;">${translateEngine(this._hass, 'editor.select_card_for')} ${this.name}</h1>
-            <dwains-card-picker
+            <ddmore-dwains-card-picker
             @config-changed=${this.magicStuff}
             .hass=${this._hass}
             .lovelace=${{views: []}}
-            ></dwains-card-picker>
+            ></ddmore-dwains-card-picker>
         </div>
         `;
     }
@@ -741,17 +741,17 @@ class DwainsEditMorePageCard extends LitElement {
             </ha-formfield>
             </div>
 
-            <dwains-card-config-editor
+            <ddmore-dwains-card-config-editor
             @save-config=${this.magicStuffSecond}
             @config-changed=${this.magicStuff}
             .value=${this.cardConfig}
             .hass=${this._hass}
             .lovelace=${{views: []}}
-            ></dwains-card-config-editor>
-            <dwains-card-preview
+            ></ddmore-dwains-card-config-editor>
+            <ddmore-dwains-card-preview
             .hass=${this._hass}
             .config=${this.cardConfig}
-            ></dwains-card-preview>
+            ></ddmore-dwains-card-preview>
             ${this._saveError ? html`<div class="save-error" role="alert">${this._saveError.message || this._saveError}</div>` : ""}
             <div class="card-footer">
             ${this.foldername ? html `<ha-button @click=${this._removeMorePage}>${this._hass.localize("ui.common.remove")}</ha-button>` : ""}

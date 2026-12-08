@@ -274,7 +274,7 @@ class DwainsEditEntityPopupCard extends LitElement {
     }
     async _sendCard(){
       const editor = this.renderRoot
-        ?.querySelector("dwains-card-config-editor");
+        ?.querySelector("ddmore-dwains-card-config-editor");
       const editorConfig = await (
         editor?.commitConfig?.() ?? editor?.getConfig?.()
       );
@@ -504,12 +504,12 @@ class DwainsEditEntityPopupCard extends LitElement {
         return html`
           <div class="edit-element">
             <h1 style="font-size: 17px; font-weight: bold;">${translateEngine(this.hass, 'editor.select_popup_card_for')} ${this.entity_id}</h1>
-            <dwains-card-picker
+            <ddmore-dwains-card-picker
               @config-changed=${this.magicStuff}
               .hass=${this.hass}
               .lovelace=${{views: []}}
               .entityId=${this.entity_id}
-            ></dwains-card-picker>
+            ></ddmore-dwains-card-picker>
             <div class="card-footer">
               <ha-button slot="secondaryAction" @click=${(e) => closePopup()}>
                 ${this.hass.localize("ui.common.cancel")}
@@ -521,17 +521,17 @@ class DwainsEditEntityPopupCard extends LitElement {
         return html`
           <div class="edit-element">
             ${renderBlueprintSelection(html, translateEngine, this.hass, this.cardConfig, this.blueprints)}
-            <dwains-card-config-editor
+            <ddmore-dwains-card-config-editor
               @save-config=${this.magicStuffSecond}
               @config-changed=${this.magicStuff}
               .value=${this.cardConfig}
               .hass=${this.hass}
               .lovelace=${{views: []}}
-            ></dwains-card-config-editor>
-            <dwains-card-preview
+            ></ddmore-dwains-card-config-editor>
+            <ddmore-dwains-card-preview
               .hass=${this.hass}
               .config=${this.cardConfig}
-            ></dwains-card-preview>
+            ></ddmore-dwains-card-preview>
             <div class="card-footer-multiple">
               ${
                 this.existingCardEdit ? html `

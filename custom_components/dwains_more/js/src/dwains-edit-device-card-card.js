@@ -449,18 +449,18 @@ class DwainsEditDeviceCardCard extends LitElement {
           //console.log(this.cardConfig);
 
           /*
-          <dwains-card-config-editor
+          <ddmore-dwains-card-config-editor
                 @save-config=${this.magicStuffSecond}
                 @config-changed=${this.magicStuff}
                 .value=${this.cardConfig}
                 .hass=${this.hass}
                 .lovelace=${{views: []}}
-              ></dwains-card-config-editor>
+              ></ddmore-dwains-card-config-editor>
 
-              <dwains-card-preview
+              <ddmore-dwains-card-preview
                 .hass=${this.hass}
                 .config=${this.cardConfig}
-              ></dwains-card-preview>
+              ></ddmore-dwains-card-preview>
           */
 
           return html`

@@ -278,7 +278,7 @@ class DwainsCreateCustomCardCard extends LitElement {
     }
   async _sendCard(){
       const editor = this.renderRoot
-        ?.querySelector("dwains-card-config-editor");
+        ?.querySelector("ddmore-dwains-card-config-editor");
       const editorConfig = await (
         editor?.commitConfig?.() ?? editor?.getConfig?.()
       );
@@ -545,11 +545,11 @@ class DwainsCreateCustomCardCard extends LitElement {
         return html`
           <div class="edit-element">
             <h1 style="font-size: 17px; font-weight: bold;">${translateEngine(this.hass, 'editor.select_card_for')} ${this.name}</h1>
-            <dwains-card-picker
+            <ddmore-dwains-card-picker
               @config-changed=${this.magicStuff}
               .hass=${this.hass}
               .lovelace=${{views: []}}
-            ></dwains-card-picker>
+            ></ddmore-dwains-card-picker>
             <div class="card-footer">
               <ha-button slot="secondaryAction" @click=${(e) => closePopup()}>
                 ${this.hass.localize("ui.common.cancel")}
@@ -647,17 +647,17 @@ class DwainsCreateCustomCardCard extends LitElement {
               </ha-select>
             </div>
             </div>
-            <dwains-card-config-editor
+            <ddmore-dwains-card-config-editor
               @save-config=${this.magicStuffSecond}
               @config-changed=${this.magicStuff}
               .value=${this.cardConfig}
               .hass=${this.hass}
               .lovelace=${{views: []}}
-            ></dwains-card-config-editor>
-            <dwains-card-preview
+            ></ddmore-dwains-card-config-editor>
+            <ddmore-dwains-card-preview
               .hass=${this.hass}
               .config=${this.cardConfig}
-            ></dwains-card-preview>
+            ></ddmore-dwains-card-preview>
             <div class="card-footer">
               ${this.filename ? html `<ha-button @click=${this._removeCard}>${this.hass.localize("ui.common.remove")}</ha-button>` : ""}
               <ha-button @click=${this._sendCard}>${this.hass.localize("ui.common.submit")}</ha-button>
