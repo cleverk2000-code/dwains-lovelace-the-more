@@ -261,6 +261,20 @@ function colorWeather(s){
  for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error("weather color anchor mismatch "+a.slice(0,100));s=s.replace(a,()=>b);}return s;
 }
 for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js'])edit(file,colorWeather);
+
+// Weekend weekday text accents, independent of forecast icon and temperature colors.
+function weekendWeather(s){
+ const pairs=[
+ ['const info=[number(attrs.humidity)?','const dayKey=v=>{try{return new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:zone}).format(new Date(v)).toLowerCase();}catch{return "";}};const info=[number(attrs.humidity)?'],
+ ['<span class="dd-more-forecast-label">${dayLabel(day.datetime)}</span>','<span class="dd-more-forecast-label" data-weather-weekday=${dayKey(day.datetime)}>${dayLabel(day.datetime)}</span>'],
+ ['.dd-more-forecast-low,.dd-more-forecast-label,.dd-more-forecast-empty {color:var(--secondary-text-color);}',`.dd-more-forecast-low,.dd-more-forecast-label,.dd-more-forecast-empty {color:var(--secondary-text-color);}
+ /* DD_MORE_WEATHER_WEEKEND_V1: muted weekday label accents only, in HA timezone. */
+ .dd-more-weather-header .dd-more-forecast-label[data-weather-weekday="sat"] {color:color-mix(in srgb,#b88758 88%,var(--primary-text-color));}
+ .dd-more-weather-header .dd-more-forecast-label[data-weather-weekday="sun"] {color:color-mix(in srgb,#bb7378 88%,var(--primary-text-color));}`]
+ ];
+ for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error("weekend anchor mismatch "+a.slice(0,100));s=s.replace(a,()=>b);}return s;
+}
+for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js'])edit(file,weekendWeather);
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);
