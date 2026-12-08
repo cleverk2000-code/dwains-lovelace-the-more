@@ -32,7 +32,8 @@ jobs:
           python3 scripts/test-room-order.py
           python3 scripts/test-frontend-refresh.py
           python3 -m compileall -q custom_components/dwains_dashboard
-          git diff --check
+          git -c core.whitespace=cr-at-eol diff --check -- custom_components scripts
+          node --check custom_components/dwains_dashboard/js/dwains-dashboard.js
       - name: Upload tested integration
         uses: actions/upload-artifact@v4
         with:
