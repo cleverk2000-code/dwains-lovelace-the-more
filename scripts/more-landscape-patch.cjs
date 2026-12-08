@@ -179,6 +179,49 @@ const css = `
           .dd-more-selected .area-button.dd-more-current { outline: 2px solid var(--primary-color); outline-offset: -2px; }
           .dd-more-back { display: none !important; }
         }
+        /* DD_MORE_NAV_SURFACE_V1: use the identical surface and radius as the detail header. */
+        .dd-dashboard-style-refresh .dd-more-room-controls,
+        .dd-dashboard-style-refresh .dd-more-portrait-nav {
+          background: var(--dd-subtle-surface, var(--ha-card-background, var(--card-background-color))) !important;
+          border-radius: var(--dd-subtle-radius,16px);
+          box-shadow: var(--dd-subtle-shadow,none);
+          box-sizing: border-box;
+        }
+        .dd-dashboard-style-refresh .dd-more-room-controls button {
+          color: var(--primary-text-color) !important;
+          background: transparent !important;
+          border-radius: var(--dd-subtle-radius-small,12px);
+        }
+        .dd-dashboard-style-refresh .dd-more-room-controls button ha-icon {
+          color: var(--primary-text-color) !important;
+        }
+        .dd-dashboard-style-refresh .dd-more-room-controls button:hover,
+        .dd-dashboard-style-refresh .dd-more-room-controls button:active {
+          background: color-mix(in srgb,var(--primary-text-color) 8%,transparent) !important;
+        }
+        @media (orientation: landscape) and (min-width: 480px) {
+          .dd-homepage-columns.dd-more-selected > .dd-more-overview {
+            display: flex !important; flex-direction: column; overflow: hidden;
+            min-height: 0; gap: .4rem; padding-top: .5rem;
+          }
+          .dd-more-selected .dd-more-room-controls {
+            position: relative !important; top: auto !important;
+            flex: 0 0 auto; margin: 0; padding: .3rem; gap: .25rem;
+          }
+          .dd-more-selected .dd-more-overview > #areas {
+            flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+            overscroll-behavior-y: contain; margin: 0; scrollbar-width: thin;
+          }
+        }
+        @media (orientation: portrait), (max-width: 479px) {
+          .dd-dashboard-style-refresh .dd-more-portrait-nav {
+            padding: .35rem; gap: .25rem; margin-bottom: .55rem;
+          }
+          .dd-more-portrait-nav button { border-radius: var(--dd-subtle-radius-small,12px); }
+          .dd-dashboard-style-refresh .dd-more-portrait-nav button[aria-current="true"] {
+            background: color-mix(in srgb,var(--primary-color) 12%,var(--dd-subtle-surface)) !important;
+          }
+        }
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
 `;
