@@ -243,8 +243,39 @@ function getDwainsHass() {
     }
 
 	    
-    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); }
-    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; }
+    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); }
+
+  _moreFitSensors(){
+    if(!this.isConnected||!this.shadowRoot)return;
+    const key="--dd-more-sensor-fit-size";
+    const active=window.matchMedia("(orientation: landscape) and (min-width: 480px)").matches;
+    const rows=active?[...this.shadowRoot.querySelectorAll(".dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors")].filter(e=>e.clientWidth>0&&e.textContent.trim()):[];
+    const first=rows[0];
+    if(first!==this._moreFitObserved){
+      this._moreFitObserver?.disconnect();this._moreFitObserved=first;
+      if(first&&window.ResizeObserver){this._moreFitObserver??=new ResizeObserver(()=>this._moreQueueSensorFit());this._moreFitObserver.observe(first);}
+    }
+    if(!rows.length){this._moreFitSignature=undefined;this.style.removeProperty(key);return;}
+    const rootSize=parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const signature=JSON.stringify([rootSize, ...rows.map(e=>[e.clientWidth,e.textContent,getComputedStyle(e).fontFamily,getComputedStyle(e).fontWeight])]);
+    if(signature===this._moreFitSignature)return;
+    this._moreFitSignature=signature;
+    const max=1.02*rootSize;
+    this.style.setProperty(key,max+"px");
+    const range=document.createRange();
+    const width=e=>{range.selectNodeContents(e);return range.getBoundingClientRect().width;};
+    let best=max;
+    for(const row of rows){const w=width(row);if(w>row.clientWidth-.5)best=Math.min(best,max*(row.clientWidth-.5)/w);}
+    best=Math.max(1,Math.floor(best*100)/100);
+    this.style.setProperty(key,best+"px");
+    // Guard against font hinting/rounding; use the largest common size that fits.
+    for(let n=0;n<4;n++){if(rows.every(e=>width(e)<=e.clientWidth+.05))break;best=Math.max(1,best-.1);this.style.setProperty(key,best+"px");}
+  }
+  _moreQueueSensorFit(){if(this._moreFitFrame||!this.isConnected)return;this._moreFitFrame=requestAnimationFrame(()=>{this._moreFitFrame=0;this._moreFitSensors();});}
+  _moreSensorFitConnect(){this._moreFitResize=()=>this._moreQueueSensorFit();window.addEventListener("resize",this._moreFitResize);document.fonts?.ready.then(()=>{this._moreFitSignature=undefined;this._moreQueueSensorFit();});}
+  _moreSensorFitDisconnect(){window.removeEventListener("resize",this._moreFitResize);this._moreFitObserver?.disconnect();this._moreFitObserved=undefined;this._moreFitSignature=undefined;if(this._moreFitFrame)cancelAnimationFrame(this._moreFitFrame);this._moreFitFrame=0;this.style.removeProperty("--dd-more-sensor-fit-size");}
+
     _moreHome() {
       this._backButtonClick();
       this.requestUpdate();
@@ -314,7 +345,7 @@ async connectedCallback(){
 	      );
 	    }
 
-	    updated(){
+	    updated(){ this._moreQueueSensorFit();
 	      this._scheduleIconRepoke();
 	      this._layoutMasonry();
           this._syncRoomSortables();
@@ -3152,7 +3183,7 @@ async connectedCallback(){
         }
 /* DD_MORE_PORTRAIT_TEXT_V1 */ @media (orientation: portrait), (max-width: 479px) { .dd-dashboard-style-refresh .dd-more-portrait-nav button { flex: 0 0 auto; min-width: 4.4rem; padding-inline: .45rem; font-size: .9rem; color: var(--primary-text-color) !important; } .dd-dashboard-style-refresh .dd-more-portrait-nav button span { color: var(--primary-text-color) !important; font-size: .9rem; font-weight: 500; line-height: 1.3; overflow: visible; text-overflow: clip; } .dd-dashboard-style-refresh .dd-more-portrait-nav button[aria-current="true"] { color: var(--primary-text-color) !important; } }
 /* DD_MORE_EQUAL_ROOMS_V1 DD_MORE_BADGE_WIDTH_V2 */ @media (orientation: landscape) and (min-width: 480px) { .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid { grid-auto-rows: 1fr; align-items: stretch; } .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid > [data-area-id] { min-width: 0; min-height: 0; align-self: stretch; } .dd-dashboard-style-refresh .dd-more-selected .dd-overview-grid > [data-area-id] > .dd-more-room-card { flex: 1 0 auto; width: 100%; } .dd-dashboard-style-refresh .dd-more-selected .area-button.dd-more-room-card { grid-template-columns: minmax(0, 40%) minmax(0,1fr) !important; align-items: start; column-gap: .35rem; height: auto !important; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main { width: 100%; min-width: 0; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .info, .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .info.room-aqi-info { display: flex !important; flex-flow: row wrap; align-content: flex-start; align-items: flex-start; justify-content: flex-start; justify-self: stretch; align-self: start; grid-row: auto; grid-column: 2; width: 100%; min-width: 0; gap: .16rem; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .info-badge, .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .room-fan-aqi-pair > .info-badge { flex: 0 0 auto !important; width: max-content !important; min-width: 1.75rem !important; max-width: 100% !important; justify-content: center; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info .room-fan-aqi-pair { display: contents !important; } .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card .info br { display: none !important; } }
-/* DD_MORE_LEFT_ROOM_FONT_V1 DD_MORE_ROOM_TITLE_MATCH_V3 */
+/* DD_MORE_LEFT_ROOM_FONT_V1 DD_MORE_ROOM_TITLE_MATCH_V3 DD_MORE_SENSOR_FIT_V1 */
 @media (orientation: landscape) and (min-width: 480px) {
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main {
     grid-template-rows: 2.55rem auto;
@@ -3175,7 +3206,8 @@ async connectedCallback(){
   }
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors,
   .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card > .dd-more-room-main .sensors > span {
-    font-size: 1.02rem !important;
+    font-size: var(--dd-more-sensor-fit-size, 1.02rem) !important;
+    white-space: nowrap !important;
     line-height: 1.28 !important;
     color: var(--secondary-text-color) !important;
   }
