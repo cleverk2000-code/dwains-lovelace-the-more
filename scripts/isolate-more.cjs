@@ -225,6 +225,14 @@ function compactSummary(s){
  return s;
 }
 for(const file of ['js/src/styles/dwains-subtle-style.js','js/dwains-dashboard.js'])edit(file,compactSummary);
+
+// Balance visible top/bottom summary clearance, not merely CSS padding.
+function balanceVisibleSummary(s){
+ const a="  /* DD_MORE_COMPACT_SUMMARY_V1: balanced vertical padding; retain horizontal spacing and icon/text sizes. */\n  ha-card .dd-header-tabs {\n    gap: 0.45rem;\n    height: auto;\n    padding: 0.35rem 0.7rem;\n    align-items: center;\n  }";
+ const b="  /* DD_MORE_COMPACT_SUMMARY_V1 DD_MORE_VISUAL_SUMMARY_BALANCE_V2: compensate visible icon/text insets; keep bottom clearance unchanged. */\n  ha-card .dd-header-tabs {\n    gap: 0.45rem;\n    height: auto;\n    padding: 0.8rem 0.7rem 0.35rem;\n    align-items: center;\n  }";
+ if(s.split(a).length!==2)throw Error("summary anchor mismatch");return s.replace(a,()=>b);
+}
+for(const file of ['js/src/styles/dwains-subtle-style.js','js/dwains-dashboard.js'])edit(file,balanceVisibleSummary);
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);

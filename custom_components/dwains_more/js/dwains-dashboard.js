@@ -7903,11 +7903,11 @@ connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._v
     color: var(--primary-text-color);
   }
 
-  /* DD_MORE_COMPACT_SUMMARY_V1: balanced vertical padding; retain horizontal spacing and icon/text sizes. */
+  /* DD_MORE_COMPACT_SUMMARY_V1 DD_MORE_VISUAL_SUMMARY_BALANCE_V2: compensate visible icon/text insets; keep bottom clearance unchanged. */
   ha-card .dd-header-tabs {
     gap: 0.45rem;
     height: auto;
-    padding: 0.35rem 0.7rem;
+    padding: 0.8rem 0.7rem 0.35rem;
     align-items: center;
   }
   ha-card .dd-header-tab .round-badge {
