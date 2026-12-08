@@ -9,7 +9,7 @@ function transform(s){
   s=s.replace(/dwains-dashboard(?![a-z0-9-])/g,'dwains-more');
   s=s.replace(/dwains-more(?=\.js(?:\b|$))/g,'dwains-dashboard');
   const re=new RegExp('(?<![a-z0-9_-])(?<!\\./)('+tags.sort((a,b)=>b.length-a.length).join('|')+')(?![a-z0-9_-]|\\.js)','g');
-  return s.replace(re,m=>replacements[m]).replace(/startsWith\((["'])dwains-\1\)/g,(_,quote)=>'startsWith('+quote+'ddmore-'+quote+')');
+  return s.replace(re,m=>replacements[m]).replace(/startsWith\((["'])dwains-\1\)/g,(_,quote)=>'startsWith('+quote+'ddmore-'+quote+')').replaceAll('dwains-dashboard-runtime-ready','dwains-more-runtime-ready').replaceAll('dwains-dashboard-more-page-saved','dwains-more-more-page-saved').replaceAll('dwains-dashboard-more-page-metadata-changed','dwains-more-more-page-metadata-changed');
 }
 fs.rmSync(dst,{recursive:true,force:true}); fs.cpSync(src,dst,{recursive:true});
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.3';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.4';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.3"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.4"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -77,6 +77,16 @@ fs.writeFileSync(loader,l);
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);
+// The HA extra module loader is not necessarily represented by a script[src].
+// Use an immutable, content-addressed path; do not rely on query propagation.
+const assetName='dwains-more-'+digest+'.js';
+fs.copyFileSync(bundle,path.join(dst,'js',assetName));
+l=fs.readFileSync(loader,'utf8');
+const oldBundle='new URL("/dwains_more/js/dwains-dashboard.js", window.location.origin)';
+if(!l.includes(oldBundle))throw Error('Loader bundle path not found');
+l=l.replace(oldBundle,'new URL("/dwains_more/js/'+assetName+'", window.location.origin)');
+fs.writeFileSync(loader,l);
+console.log('Immutable frontend bundle:',assetName);
 c=c.replace(/FRONTEND_ASSET_REVISION = "[^"]+"/,'FRONTEND_ASSET_REVISION = "'+digest+'"');
 fs.writeFileSync(constPath,c);
 const check=fs.readFileSync(bundle,'utf8');
