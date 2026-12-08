@@ -244,7 +244,7 @@ function getDwainsHass() {
 
 	    
     _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
-    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotion?.skipTransition(); this._moreMotionClear(); }
 
   _moreFitSensors(){
     if(!this.isConnected||!this.shadowRoot)return;
@@ -275,6 +275,46 @@ function getDwainsHass() {
   _moreQueueSensorFit(){if(this._moreFitFrame||!this.isConnected)return;this._moreFitFrame=requestAnimationFrame(()=>{this._moreFitFrame=0;this._moreFitSensors();});}
   _moreSensorFitConnect(){this._moreFitResize=()=>this._moreQueueSensorFit();window.addEventListener("resize",this._moreFitResize);document.fonts?.ready.then(()=>{this._moreFitSignature=undefined;this._moreQueueSensorFit();});}
   _moreSensorFitDisconnect(){window.removeEventListener("resize",this._moreFitResize);this._moreFitObserver?.disconnect();this._moreFitObserved=undefined;this._moreFitSignature=undefined;if(this._moreFitFrame)cancelAnimationFrame(this._moreFitFrame);this._moreFitFrame=0;this.style.removeProperty("--dd-more-sensor-fit-size");}
+
+
+  _moreMotionNames(){
+    const sr=this.shadowRoot;if(!sr)return;
+    const seen=new Set();
+    const named=(e,name)=>{if(!e||seen.has(name)||!e.getClientRects().length)return;seen.add(name);e.style.viewTransitionName=name;};
+    for(const e of sr.querySelectorAll(".dd-more-room-card")){const id=e.dataset.areaId;if(id)named(e,"ddmore-room-"+Array.from(id,c=>c.codePointAt(0).toString(16)).join("-"));}
+    named(sr.querySelector(".dd-more-home-summary"),"ddmore-summary");
+    named(sr.querySelector(".dd-more-detail"),"ddmore-detail");
+  }
+  _moreMotionClear(){
+    for(const e of this.shadowRoot?.querySelectorAll(".dd-more-room-card,.dd-more-home-summary,.dd-more-detail")||[])e.style.removeProperty("view-transition-name");
+    this._moreMotionStyle?.remove();this._moreMotionStyle=undefined;
+  }
+  scheduleUpdate(){
+    const columns=this.shadowRoot?.querySelector(".dd-homepage-columns");
+    const id=window.location.hash.slice(1);
+    const selected=!!id&&!!this.data?.some(item=>item.area.area_id===id);
+    const landscape=window.matchMedia("(orientation: landscape) and (min-width: 480px) and (prefers-reduced-motion: no-preference)").matches;
+    if(!columns||!landscape||typeof document.startViewTransition!=="function"||document.visibilityState!=="visible"||columns.classList.contains("dd-more-selected")===selected||this.areaEditMode||this.areaViewEditMode||this.favoriteEditMode)return super.scheduleUpdate();
+    if(this._moreMotion){this._moreMotion.skipTransition();return super.scheduleUpdate();}
+    this._moreMotionNames();
+    const style=document.createElement("style");
+    style.textContent="/* DD_MORE_ROOM_MOTION_V1 */ ::view-transition{pointer-events:none} ::view-transition-group(*){animation-duration:240ms;animation-timing-function:cubic-bezier(.2,.75,.25,1)} ::view-transition-group(root){animation:none} ::view-transition-old(root){display:none} ::view-transition-new(root){animation:none} ::view-transition-old(ddmore-detail){animation:ddmore-motion-out 130ms ease both} ::view-transition-new(ddmore-detail){animation:ddmore-motion-in 210ms cubic-bezier(.2,.75,.25,1) both} ::view-transition-old(ddmore-summary){animation:ddmore-motion-out 140ms ease both} ::view-transition-new(ddmore-summary){animation:ddmore-motion-in 200ms ease both} @keyframes ddmore-motion-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}} @keyframes ddmore-motion-out{to{opacity:0;transform:translateX(8px)}}";
+    document.head.append(style);this._moreMotionStyle=style;
+    let transition;
+    try{
+      transition=document.startViewTransition(()=>{
+        const result=super.scheduleUpdate();
+        this._moreFitSensors();
+        this._moreMotionNames();
+        return result;
+      });
+    }catch(e){this._moreMotionClear();return super.scheduleUpdate();}
+    this._moreMotion=transition;
+    transition.ready.catch(()=>{});
+    const clear=()=>{if(this._moreMotion===transition){this._moreMotion=undefined;this._moreMotionClear();}};
+    transition.finished.then(clear,clear);
+    return transition.updateCallbackDone;
+  }
 
     _moreHome() {
       this._backButtonClick();
@@ -3217,6 +3257,7 @@ async connectedCallback(){
     color: var(--secondary-text-color) !important;
   }
 }
+/* DD_MORE_ROOM_MOTION_V1 */ @media (orientation: landscape) and (min-width: 480px) { .dd-homepage-columns.flex { transition: none !important; } .dd-more-selected > .dd-more-detail, .dd-more-selected .dd-area-view.block { animation: none !important; } }
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
         .dd-overview-grid {
