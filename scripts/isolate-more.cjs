@@ -12,6 +12,10 @@ function transform(s){
   return s.replace(re,m=>replacements[m]).replace(/startsWith\((["'])dwains-\1\)/g,(_,quote)=>'startsWith('+quote+'ddmore-'+quote+')').replaceAll('dwains-dashboard-runtime-ready','dwains-more-runtime-ready').replaceAll('dwains-dashboard-more-page-saved','dwains-more-more-page-saved').replaceAll('dwains-dashboard-more-page-metadata-changed','dwains-more-more-page-metadata-changed');
 }
 fs.rmSync(dst,{recursive:true,force:true}); fs.cpSync(src,dst,{recursive:true});
+// Bundle the original Dwains brand artwork locally for HA 2026.3+.
+fs.cpSync(path.resolve(__dirname,'../assets/dwains-brand'),path.join(dst,'brand'),{recursive:true});
+for(const name of ["icon.png","icon@2x.png","logo.png","logo@2x.png","dark_logo.png","dark_logo@2x.png"]){const bytes=fs.readFileSync(path.join(dst,'brand',name));if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw Error('Invalid brand PNG: '+name);}
+
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
 for(const file of walk(dst)){
   if(file.endsWith('.map')){fs.unlinkSync(file);continue;}
@@ -20,12 +24,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.7';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.12.8';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.7"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.12.8"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
