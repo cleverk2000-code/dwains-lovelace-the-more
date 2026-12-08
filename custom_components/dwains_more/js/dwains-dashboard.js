@@ -4357,80 +4357,8 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
         ${this._config.title}
       </ha-card>
     `}getCardSize(){return 1}}customElements.get("ddmore-dwains-heading-card")||r("ddmore-dwains-heading-card",o)},9506(e,t,i){"use strict";var a=i(6205),r=i(7377),o=i(9165),n=i(6684),s=i(8987),d=i(7969),l=i(9774),c=i(8331),h=i(9177),p=i(8089),u=i(3601);const{EventSubscriptionOwner:m}=i(7450),{averageEntityStates:g,countActiveEntities:_,groupEntityStatesByDomain:f,isEntityHiddenInArea:b,localizedClimateState:v}=i(2546),{TimerOwner:y}=i(6687),{PopupOpenScheduler:w}=i(4615),{ReloadableLoadOwner:x}=i(1786),{hassConnectionIdentity:$,hasHassConnectionChanged:k}=i(4776),{websocketReadStore:C}=i(9012),{loadDashboardRegistrySnapshot:E}=i(8355),{resolveHass:A}=i(4525),{loadCardHelpers:S}=i(3266),{closeParentDropdown:D}=i(8276),{defineDwainsElement:z}=i(572),{attachDeferredCard:T}=i(1656),{entityRecoveryActions:M,entitySettingsFromConfiguration:O}=i(2906),{createHomepageCardElement:q,propagateHomepageHass:P}=i(7584),{areaBinarySensorDeviceClasses:I,areaBinarySensorEntities:B,areaSensorDeviceClasses:R,groupingMode:j,readBooleanCookie:L,resolveGroupingPreference:N}=i(8705),{collectAreaBinarySensorValues:H,entityBelongsToArea:V,summaryTranslationKey:F}=i(8455);class U extends n.WF{static get properties(){return{data:{},favorites:{},favoriteEditMode:{},selectedArea:{},areaEditMode:{},areaViewEditMode:{},areaViewDisplayGrouped:{},areaDisplayGrouped:{}}}constructor(){super(),this._subscriptions=new m,this._timers=new y,this._popupOpens=new w(this._timers),this._loads=new x(e=>this._loadConfiguration(e)),this._startedHass=void 0}async loadHelpers(){return S()}_entityDisplayName(e,t){const i=t||this.entitiesById?.get(e),a=i?.device_id?this.devicesById?.get(i.device_id):void 0;return(0,p.Hg)(this._hass,this.configuration,e,i,a)}set hass(e){const t=k(this._hass,e);this._hass=e,P(this,e),this.startedUp&&this._update_hass(e),t&&this.isConnected&&(this._subscriptions.disconnect(),this._subscriptions.connect()),this._startIfReady(t)}_update_hass(e){if(this._hass=e,P(this,e),null==this.data||0===this.data.length)return;if(this.data.forEach(t=>{t.area.area_id==this.selectedArea&&(t.cards.forEach(t=>{t.card&&(t.card.hass=e)}),t.customCardsTop.forEach(t=>{t.card&&(t.card.hass=e)}),t.customCardsBottom.forEach(t=>{t.card&&(t.card.hass=e)}))}),0!=this.favorites.length&&this.favorites.forEach(t=>{t.card&&(t.card.hass=e)}),this.badgesCard&&(this.badgesCard.hass=e),this.timeout)return void(this._pendingHassUpdate=!0);this.timeout=!0,this._pendingHassUpdate=!1;const t=this.areaEditMode||this.favoriteEditMode||this.areaViewEditMode?1e3:100;void 0===this._timers.schedule("hass-update-throttle",()=>{this.timeout=!1,this._pendingHassUpdate&&(this._pendingHassUpdate=!1,this.requestUpdate())},t)&&(this.timeout=!1,this._pendingHassUpdate=!1),this.requestUpdate()}async setConfig(e){this.startedUp=!1,this.timeout=!1,this._pendingHassUpdate=!1,this._hass||(this._hass=A()),this.selectedArea=window.location.hash.substring(1),this.areaEditMode=!1,this.favoriteEditMode=!1,this.areaViewEditMode=!1,this.areaViewDisplayGrouped=this._areaViewDisplayGroupedFromClient(),this.areaDisplayGrouped=this._areaDisplayGroupedFromClient(),this._config=e,this._cardHelpersReady=this.loadHelpers(),this.cardHelpers=await this._cardHelpersReady,await this._startIfReady()}_areaViewDisplayGroupedFromClient(){return L(s.A,"dwains_more_areaViewDisplayGrouped")}_areaViewGroupingMode(){return j(this.configuration,"area_view_grouping_mode")}_areaViewDisplayGroupedFromPreference(){return N(this.configuration,"area_view_grouping_mode",this._areaViewDisplayGroupedFromClient())}_applyAreaViewGroupingPreference(){this.areaViewDisplayGrouped=this._areaViewDisplayGroupedFromPreference()}_areaDisplayGroupedFromClient(){return L(s.A,"dwains_more_areaDisplayGrouped")}_areaFloorGroupingMode(){return j(this.configuration,"area_floor_grouping_mode")}_areaDisplayGroupedFromPreference(){return N(this.configuration,"area_floor_grouping_mode",this._areaDisplayGroupedFromClient())}_applyAreaDisplayGroupingPreference(){this.areaDisplayGrouped=this._areaDisplayGroupedFromPreference()}
-    _moreConnect() {
-      if (this._moreMedia) return;
-      this._moreMedia = window.matchMedia('(orientation: landscape) and (min-width: 480px)');
-      this._moreRoute = () => {
-        if (!this.isConnected) return;
-        const id = window.location.hash.slice(1);
-        if (id && this.data?.some(item => item.area.area_id === id)) this.selectedArea = id;
-        this.requestUpdate();
-      };
-      this._moreMediaChange = () => this._moreSyncDrawer();
-      window.addEventListener('hashchange', this._moreRoute);
-      this._moreMedia.addEventListener('change', this._moreMediaChange);
-      this._moreSyncDrawer();
-    }
-    _moreFindMain() {
-      let node = this;
-      for (let depth = 0; node && depth < 40; depth++) {
-        if (node.localName === 'home-assistant-main') return node;
-        node = node.parentNode || node.getRootNode?.().host;
-      }
-    }
-    _moreSyncDrawer() {
-      if (!this._moreMedia?.matches || !this.isConnected) { this._moreRestoreDrawer(); return; }
-      if (this._moreDrawer) {
-        const { main } = this._moreDrawer;
-        if (main.narrow || main.hass?.dockedSidebar === 'always_hidden' || main.hass?.kioskMode) this._moreRestoreDrawer();
-        else return;
-      }
-      const main = this._moreFindMain();
-      const drawer = main?.shadowRoot?.querySelector('ha-drawer');
-      const sidebar = drawer?.querySelector('ha-sidebar');
-      // Already native-modal, external app, older HA, or kiosk: leave HA in control.
-      if (!drawer || !sidebar || main.narrow || main.hass?.dockedSidebar === 'always_hidden' || !('type' in drawer) || !('open' in drawer) || drawer.type ||
-          main.hass?.auth?.external?.config?.hasSidebar || main.hass?.kioskMode) return;
-      this._moreDrawer = { main, drawer, sidebar, type: drawer.type, open: drawer.open,
-        narrow: sidebar.narrow, alwaysExpand: sidebar.alwaysExpand,
-        sidebarWidth: drawer.style.getPropertyValue('--ha-sidebar-width'),
-        sidebarWidthPriority: drawer.style.getPropertyPriority('--ha-sidebar-width') };
-      this._moreMenuEvent = event => {
-        if (!this._moreDrawer || !this._moreMedia?.matches) return;
-        event.stopImmediatePropagation();
-        drawer.open = event.detail?.open ?? !drawer.open;
-      };
-      this._moreDrawerClosed = () => { drawer.open = false; };
-      main.addEventListener('hass-toggle-menu', this._moreMenuEvent, true);
-      drawer.addEventListener('hass-drawer-closed', this._moreDrawerClosed);
-      drawer.style.setProperty('--ha-sidebar-width', 'calc(256px + var(--safe-area-inset-left, 0px))');
-      drawer.type = 'modal'; drawer.open = false;
-      sidebar.narrow = true; sidebar.alwaysExpand = true;
-    }
-    _moreRestoreDrawer() {
-      const saved = this._moreDrawer;
-      if (!saved) return;
-      this._moreDrawer = undefined;
-      saved.main.removeEventListener('hass-toggle-menu', this._moreMenuEvent, true);
-      saved.drawer.removeEventListener('hass-drawer-closed', this._moreDrawerClosed);
-      if (saved.sidebarWidth) saved.drawer.style.setProperty('--ha-sidebar-width', saved.sidebarWidth, saved.sidebarWidthPriority);
-      else saved.drawer.style.removeProperty('--ha-sidebar-width');
-      const nativeModal = saved.main.narrow || saved.main.hass?.dockedSidebar === 'always_hidden' || saved.main.hass?.kioskMode;
-      saved.drawer.open = false; saved.drawer.type = nativeModal ? 'modal' : saved.type;
-      saved.sidebar.narrow = nativeModal || saved.narrow;
-      saved.sidebar.alwaysExpand = nativeModal || saved.alwaysExpand;
-    }
-    _moreDisconnect() {
-      this._moreRestoreDrawer();
-      if (!this._moreMedia) return;
-      this._moreMedia.removeEventListener('change', this._moreMediaChange);
-      window.removeEventListener('hashchange', this._moreRoute);
-      this._moreMedia = undefined;
-    }
-    _moreMenu() {
-      this._moreSyncDrawer();
-      this.dispatchEvent(new CustomEvent('hass-toggle-menu', { detail: { open: true }, bubbles: true, composed: true }));
-    }
+    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; }
     _moreHome() {
       this._backButtonClick();
       this.requestUpdate();
@@ -7222,7 +7150,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
             -webkit-tap-highlight-color: transparent;
         }
         
-        @media (orientation: landscape) and (min-width: 480px) { .toggle-sidebar.dd-more-home-menu { display: block; } }
+        /* DD_MORE_ALL_TABS_SIDEBAR_V1 */ .toggle-sidebar { display:block !important; }
 .sidebar-always_hidden {
             /* User has the sidebar hidden so always show the button */
             display: block !important;
@@ -7268,7 +7196,55 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
             margin-top: var(--dd-mobile-navigation-top-gap, 0.375rem);
             padding: 0.1875rem 0.375rem;
         }
-        `,(0,s.YV)(a.AH)]}static get properties(){return{_hass:{type:Object},config:{type:Object},currentPath:{type:String},configuration:{type:Object},isLoading:{type:Boolean}}}set hass(e){const t=p(this._hass,e);this._hass=e;const i=w.get($(e));i&&(this.configuration=i,this.isLoading=!1),t&&this.isConnected&&(this._subscriptions.disconnect(),this._subscriptions.connect(),this.isLoading=!0),this.isConnected&&(this.isLoading||t)&&this._startNavigation(t)}constructor(){super(),this.currentPath=b(document.location),this.isLoading=!0,this._subscriptions=new d,this._listeners=new l,this._viewportNavigation=new g,this._loads=new c(e=>this._loadConfiguration(e)),this._navigationGeneration=0,this._morePageMetadataChanged=e=>{const t=e.detail?.page;if(!t?.foldername)return;const i=$(this._hass);if(i&&"boolean"==typeof t.show_in_navbar){let e=x.get(i);e||(e=new Map,x.set(i,e)),e.set(t.foldername,t.show_in_navbar)}const a=this.configuration||{devices:{},more_pages:{}};this.configuration={...a,more_pages:{...a.more_pages||{},[t.foldername]:{...a.more_pages?.[t.foldername]||{},...t}}},i&&w.set(i,this.configuration),this.isLoading=!1,this.requestUpdate()},this._routeChanged=()=>{this.currentPath=b(document.location,this.currentPath),this.requestUpdate()}}connectedCallback(){super.connectedCallback(),this._viewportNavigation.connect(this),this._subscriptions.connect(),this._listeners.listen("location-changed",window,"location-changed",this._routeChanged),this._listeners.listen("popstate",window,"popstate",this._routeChanged),this._listeners.listen("more-page-metadata",window,v,this._morePageMetadataChanged),this._listeners.listen("more-page-saved",window,y,this._morePageMetadataChanged),this._listeners.connect(),this._hass&&this._startNavigation()}disconnectedCallback(){super.disconnectedCallback(),this._viewportNavigation.disconnect(),this._subscriptions.disconnect(),this._listeners.disconnect(),this._navigationGeneration+=1,this._loads.invalidate(),this._navigationPromise=void 0,this._navigationConnection=void 0,this.isLoading=!0}_startNavigation(e=!1){const t=h(this._hass);if(this._navigationConnection===t&&this._navigationPromise)return this._navigationPromise;const i=++this._navigationGeneration;this._navigationConnection=t;const a=(e?this._loads.reload():this.loadConfig()).then(()=>{if(this.isConnected&&i===this._navigationGeneration&&h(this._hass)===t)return this._subscribeNavigation()}).catch(e=>{console.error("Error loading navigation:",e),i===this._navigationGeneration&&(this.isLoading=!1)}).finally(()=>{this._navigationPromise===a&&(this._navigationPromise=void 0)});return this._navigationPromise=a,a}loadConfig(){return this._loads.load()}async _loadConfiguration({isCurrent:e=()=>!0}={}){const t=this._hass,i=h(t),a=await u.readPreferred(t,{type:"dwains_more/navigation/get"},{type:"dwains_more/configuration/get"},{capability:"dashboard-read-slices"});if(!e()||h(this._hass)!==i)return;let r=a;const o=$(t),n=o&&x.get(o);for(const[e,t]of n||[]){const i=r.more_pages?.[e]||{};i.show_in_navbar===t?n.delete(e):r={...r,more_pages:{...r.more_pages||{},[e]:{...i,foldername:e,show_in_navbar:t}}}}n&&!n.size&&x.delete(o),this.configuration=r,o&&w.set(o,r),this.isLoading=!1,this.requestUpdate()}_subscribeNavigation(){return this._subscriptions.subscribeEvent("navigation",this._hass,"dwains_more_navigation_card_reload",()=>{u.invalidate(this._hass,{type:"dwains_more/configuration/get"}),u.invalidate(this._hass,{type:"dwains_more/navigation/get"}),this._reloadCard().catch(e=>{console.error("Error reloading navigation:",e)})})}async _reloadCard(){console.log("Reloading navigation card"),await this._loads.reload(),this.requestUpdate()}_stopNavigationEvent(e){e.stopPropagation()}_menuClick(e){e.preventDefault(),e.stopPropagation();const t=e.currentTarget.path;(0,r.navigate)(window,t)&&(this.currentPath=b(document.location,t)),this.requestUpdate()}_toggleSidebarClick(){(0,o.fireEvent)("hass-toggle-menu",{open:!0},this)}render(){const e=this.configuration||{devices:{},more_pages:{}},t=Object.entries(e.more_pages||{}).sort(function(e,t){let i=e[1]&&e[1].sort_order?e[1].sort_order:99,a=t[1]&&t[1].sort_order?t[1].sort_order:99;return i==a?0:i>a?1:-1}),i=_({currentPath:b(document.location,this.currentPath),fallbackHash:window.location.hash,devices:e.devices,morePages:e.more_pages});return a.qy`
+        `,(0,s.YV)(a.AH)]}static get properties(){return{_hass:{type:Object},config:{type:Object},currentPath:{type:String},configuration:{type:Object},isLoading:{type:Boolean}}}set hass(e){const t=p(this._hass,e);this._hass=e;this.isConnected&&this._moreSidebarSync();const i=w.get($(e));i&&(this.configuration=i,this.isLoading=!1),t&&this.isConnected&&(this._subscriptions.disconnect(),this._subscriptions.connect(),this.isLoading=!0),this.isConnected&&(this.isLoading||t)&&this._startNavigation(t)}constructor(){super(),this.currentPath=b(document.location),this.isLoading=!0,this._subscriptions=new d,this._listeners=new l,this._viewportNavigation=new g,this._loads=new c(e=>this._loadConfiguration(e)),this._navigationGeneration=0,this._morePageMetadataChanged=e=>{const t=e.detail?.page;if(!t?.foldername)return;const i=$(this._hass);if(i&&"boolean"==typeof t.show_in_navbar){let e=x.get(i);e||(e=new Map,x.set(i,e)),e.set(t.foldername,t.show_in_navbar)}const a=this.configuration||{devices:{},more_pages:{}};this.configuration={...a,more_pages:{...a.more_pages||{},[t.foldername]:{...a.more_pages?.[t.foldername]||{},...t}}},i&&w.set(i,this.configuration),this.isLoading=!1,this.requestUpdate()},this._routeChanged=()=>{this.currentPath=b(document.location,this.currentPath),this.requestUpdate()}}
+  _moreSidebarSync() {
+    const key=Symbol.for("dwains-more.sidebar-owner");
+    const route=()=>/^\/dwains-more(?:\/|$)/.test(window.location.pathname);
+    let state=window[key];
+    if(!this.isConnected||!route()){if(state?.owner===this)state.release();return;}
+    let main=this;
+    for(let depth=0;main&&depth<40;depth++){if(main.localName==="home-assistant-main")break;main=main.parentNode||main.getRootNode?.().host;}
+    if(main?.localName!=="home-assistant-main")return;
+    const drawer=main.shadowRoot?.querySelector("ha-drawer"),sidebar=drawer?.querySelector("ha-sidebar");
+    const native=()=>main.narrow||main.hass?.dockedSidebar==="always_hidden"||main.hass?.kioskMode||main.hass?.auth?.external?.config?.hasSidebar;
+    if(state&&(state.main!==main||state.drawer!==drawer||native())){state.release();state=undefined;}
+    if(!drawer||!sidebar||native()||!("type" in drawer)||!("open" in drawer))return;
+    if(state){state.owner=this;state.sync();return;}
+    if(drawer.type==="modal")return;
+    const saved={width:drawer.style.getPropertyValue("--ha-sidebar-width"),priority:drawer.style.getPropertyPriority("--ha-sidebar-width"),type:drawer.type,narrow:sidebar.narrow,expand:sidebar.alwaysExpand};
+    state={owner:this,main,drawer,path:window.location.pathname,open:false};
+    const sync=()=>{
+      if(window[key]!==state)return;
+      if(!route()||native()){state.release();return;}
+      if(drawer.type!=="modal")drawer.type="modal";
+      if(drawer.open!==state.open)drawer.open=state.open;
+      if(!sidebar.narrow)sidebar.narrow=true;
+      if(!sidebar.alwaysExpand)sidebar.alwaysExpand=true;
+    };
+    const menu=e=>{if(!route()||main._sidebarEditMode)return;e.stopImmediatePropagation();state.open=e.detail?.open??!state.open;sync();};
+    const closed=()=>{state.open=false;sync();};
+    const changed=()=>{if(!route()){state.release();return;}if(state.path!==window.location.pathname){state.path=window.location.pathname;state.open=false;}sync();};
+    const observer=window.MutationObserver?new window.MutationObserver(sync):null;
+    state.sync=sync;
+    state.release=()=>{
+      if(window[key]!==state)return;
+      delete window[key];observer?.disconnect();
+      main.removeEventListener("hass-toggle-menu",menu,true);
+      drawer.removeEventListener("hass-drawer-closed",closed);
+      window.removeEventListener("location-changed",changed);window.removeEventListener("popstate",changed);
+      if(saved.width)drawer.style.setProperty("--ha-sidebar-width",saved.width,saved.priority);else drawer.style.removeProperty("--ha-sidebar-width");
+      drawer.open=false;drawer.type=native()?"modal":saved.type;sidebar.narrow=!!native()||saved.narrow;sidebar.alwaysExpand=!!native()||saved.expand;
+    };
+    window[key]=state;
+    main.addEventListener("hass-toggle-menu",menu,true);drawer.addEventListener("hass-drawer-closed",closed);
+    window.addEventListener("location-changed",changed);window.addEventListener("popstate",changed);
+    drawer.style.setProperty("--ha-sidebar-width","calc(256px + var(--safe-area-inset-left, 0px))");
+    observer?.observe(drawer,{attributes:true,attributeFilter:["type"]});observer?.observe(main,{attributes:true,attributeFilter:["modal","expanded"]});
+    sync();
+  }
+  _moreSidebarConnect(){this._moreSidebarResize=()=>this._moreSidebarSync();window.addEventListener("resize",this._moreSidebarResize);this._moreSidebarSync();queueMicrotask(()=>this._moreSidebarSync());}
+  _moreSidebarDisconnect(){window.removeEventListener("resize",this._moreSidebarResize);const key=Symbol.for("dwains-more.sidebar-owner");queueMicrotask(()=>{const state=window[key];if(state?.owner===this&&!this.isConnected)state.release();});}
+connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._viewportNavigation.connect(this),this._subscriptions.connect(),this._listeners.listen("location-changed",window,"location-changed",this._routeChanged),this._listeners.listen("popstate",window,"popstate",this._routeChanged),this._listeners.listen("more-page-metadata",window,v,this._morePageMetadataChanged),this._listeners.listen("more-page-saved",window,y,this._morePageMetadataChanged),this._listeners.connect(),this._hass&&this._startNavigation()}disconnectedCallback(){super.disconnectedCallback(),this._moreSidebarDisconnect(),this._viewportNavigation.disconnect(),this._subscriptions.disconnect(),this._listeners.disconnect(),this._navigationGeneration+=1,this._loads.invalidate(),this._navigationPromise=void 0,this._navigationConnection=void 0,this.isLoading=!0}_startNavigation(e=!1){const t=h(this._hass);if(this._navigationConnection===t&&this._navigationPromise)return this._navigationPromise;const i=++this._navigationGeneration;this._navigationConnection=t;const a=(e?this._loads.reload():this.loadConfig()).then(()=>{if(this.isConnected&&i===this._navigationGeneration&&h(this._hass)===t)return this._subscribeNavigation()}).catch(e=>{console.error("Error loading navigation:",e),i===this._navigationGeneration&&(this.isLoading=!1)}).finally(()=>{this._navigationPromise===a&&(this._navigationPromise=void 0)});return this._navigationPromise=a,a}loadConfig(){return this._loads.load()}async _loadConfiguration({isCurrent:e=()=>!0}={}){const t=this._hass,i=h(t),a=await u.readPreferred(t,{type:"dwains_more/navigation/get"},{type:"dwains_more/configuration/get"},{capability:"dashboard-read-slices"});if(!e()||h(this._hass)!==i)return;let r=a;const o=$(t),n=o&&x.get(o);for(const[e,t]of n||[]){const i=r.more_pages?.[e]||{};i.show_in_navbar===t?n.delete(e):r={...r,more_pages:{...r.more_pages||{},[e]:{...i,foldername:e,show_in_navbar:t}}}}n&&!n.size&&x.delete(o),this.configuration=r,o&&w.set(o,r),this.isLoading=!1,this.requestUpdate()}_subscribeNavigation(){return this._subscriptions.subscribeEvent("navigation",this._hass,"dwains_more_navigation_card_reload",()=>{u.invalidate(this._hass,{type:"dwains_more/configuration/get"}),u.invalidate(this._hass,{type:"dwains_more/navigation/get"}),this._reloadCard().catch(e=>{console.error("Error reloading navigation:",e)})})}async _reloadCard(){console.log("Reloading navigation card"),await this._loads.reload(),this.requestUpdate()}_stopNavigationEvent(e){e.stopPropagation()}_menuClick(e){e.preventDefault(),e.stopPropagation();const t=e.currentTarget.path;(0,r.navigate)(window,t)&&(this.currentPath=b(document.location,t)),this.requestUpdate()}_toggleSidebarClick(){(0,o.fireEvent)("hass-toggle-menu",{open:!0},this)}render(){const e=this.configuration||{devices:{},more_pages:{}},t=Object.entries(e.more_pages||{}).sort(function(e,t){let i=e[1]&&e[1].sort_order?e[1].sort_order:99,a=t[1]&&t[1].sort_order?t[1].sort_order:99;return i==a?0:i>a?1:-1}),i=_({currentPath:b(document.location,this.currentPath),fallbackHash:window.location.hash,devices:e.devices,morePages:e.more_pages});return a.qy`
             <div
                 class="dwains-dashboard-nav"
                 @pointerdown=${this._stopNavigationEvent}
@@ -7279,7 +7255,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
                 <button
                     type="button"
                     @click=${this._toggleSidebarClick}
-                    class="toggle-sidebar sidebar-${this._hass.dockedSidebar} ${window.location.pathname === "/dwains-more/home" ? "dd-more-home-menu" : ""}"
+                    class="toggle-sidebar sidebar-${this._hass.dockedSidebar}"
                     aria-label=${this._hass.localize?.("ui.common.menu")||"Menu"}
                 >
                     <ha-icon icon="${"mdi:menu"}"></ha-icon>

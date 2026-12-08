@@ -243,80 +243,8 @@ function getDwainsHass() {
     }
 
 	    
-    _moreConnect() {
-      if (this._moreMedia) return;
-      this._moreMedia = window.matchMedia('(orientation: landscape) and (min-width: 480px)');
-      this._moreRoute = () => {
-        if (!this.isConnected) return;
-        const id = window.location.hash.slice(1);
-        if (id && this.data?.some(item => item.area.area_id === id)) this.selectedArea = id;
-        this.requestUpdate();
-      };
-      this._moreMediaChange = () => this._moreSyncDrawer();
-      window.addEventListener('hashchange', this._moreRoute);
-      this._moreMedia.addEventListener('change', this._moreMediaChange);
-      this._moreSyncDrawer();
-    }
-    _moreFindMain() {
-      let node = this;
-      for (let depth = 0; node && depth < 40; depth++) {
-        if (node.localName === 'home-assistant-main') return node;
-        node = node.parentNode || node.getRootNode?.().host;
-      }
-    }
-    _moreSyncDrawer() {
-      if (!this._moreMedia?.matches || !this.isConnected) { this._moreRestoreDrawer(); return; }
-      if (this._moreDrawer) {
-        const { main } = this._moreDrawer;
-        if (main.narrow || main.hass?.dockedSidebar === 'always_hidden' || main.hass?.kioskMode) this._moreRestoreDrawer();
-        else return;
-      }
-      const main = this._moreFindMain();
-      const drawer = main?.shadowRoot?.querySelector('ha-drawer');
-      const sidebar = drawer?.querySelector('ha-sidebar');
-      // Already native-modal, external app, older HA, or kiosk: leave HA in control.
-      if (!drawer || !sidebar || main.narrow || main.hass?.dockedSidebar === 'always_hidden' || !('type' in drawer) || !('open' in drawer) || drawer.type ||
-          main.hass?.auth?.external?.config?.hasSidebar || main.hass?.kioskMode) return;
-      this._moreDrawer = { main, drawer, sidebar, type: drawer.type, open: drawer.open,
-        narrow: sidebar.narrow, alwaysExpand: sidebar.alwaysExpand,
-        sidebarWidth: drawer.style.getPropertyValue('--ha-sidebar-width'),
-        sidebarWidthPriority: drawer.style.getPropertyPriority('--ha-sidebar-width') };
-      this._moreMenuEvent = event => {
-        if (!this._moreDrawer || !this._moreMedia?.matches) return;
-        event.stopImmediatePropagation();
-        drawer.open = event.detail?.open ?? !drawer.open;
-      };
-      this._moreDrawerClosed = () => { drawer.open = false; };
-      main.addEventListener('hass-toggle-menu', this._moreMenuEvent, true);
-      drawer.addEventListener('hass-drawer-closed', this._moreDrawerClosed);
-      drawer.style.setProperty('--ha-sidebar-width', 'calc(256px + var(--safe-area-inset-left, 0px))');
-      drawer.type = 'modal'; drawer.open = false;
-      sidebar.narrow = true; sidebar.alwaysExpand = true;
-    }
-    _moreRestoreDrawer() {
-      const saved = this._moreDrawer;
-      if (!saved) return;
-      this._moreDrawer = undefined;
-      saved.main.removeEventListener('hass-toggle-menu', this._moreMenuEvent, true);
-      saved.drawer.removeEventListener('hass-drawer-closed', this._moreDrawerClosed);
-      if (saved.sidebarWidth) saved.drawer.style.setProperty('--ha-sidebar-width', saved.sidebarWidth, saved.sidebarWidthPriority);
-      else saved.drawer.style.removeProperty('--ha-sidebar-width');
-      const nativeModal = saved.main.narrow || saved.main.hass?.dockedSidebar === 'always_hidden' || saved.main.hass?.kioskMode;
-      saved.drawer.open = false; saved.drawer.type = nativeModal ? 'modal' : saved.type;
-      saved.sidebar.narrow = nativeModal || saved.narrow;
-      saved.sidebar.alwaysExpand = nativeModal || saved.alwaysExpand;
-    }
-    _moreDisconnect() {
-      this._moreRestoreDrawer();
-      if (!this._moreMedia) return;
-      this._moreMedia.removeEventListener('change', this._moreMediaChange);
-      window.removeEventListener('hashchange', this._moreRoute);
-      this._moreMedia = undefined;
-    }
-    _moreMenu() {
-      this._moreSyncDrawer();
-      this.dispatchEvent(new CustomEvent('hass-toggle-menu', { detail: { open: true }, bubbles: true, composed: true }));
-    }
+    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); }
+    _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; }
     _moreHome() {
       this._backButtonClick();
       this.requestUpdate();

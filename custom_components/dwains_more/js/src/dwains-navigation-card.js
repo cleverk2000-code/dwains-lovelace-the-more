@@ -109,7 +109,7 @@ class DwainsNavigationCard extends LitElement {
             -webkit-tap-highlight-color: transparent;
         }
         
-        @media (orientation: landscape) and (min-width: 480px) { .toggle-sidebar.dd-more-home-menu { display: block; } }
+        /* DD_MORE_ALL_TABS_SIDEBAR_V1 */ .toggle-sidebar { display:block !important; }
 .sidebar-always_hidden {
             /* User has the sidebar hidden so always show the button */
             display: block !important;
@@ -171,6 +171,7 @@ class DwainsNavigationCard extends LitElement {
       set hass(hass) {
         const connectionChanged = hasHassConnectionChanged(this._hass, hass);
         this._hass = hass;
+        if(this.isConnected)this._moreSidebarSync();
         const cached = navigationConfigurationCache.get(navigationCacheScope(hass));
         if (cached) {
           this.configuration = cached;
@@ -233,8 +234,57 @@ class DwainsNavigationCard extends LitElement {
         };
       }
 
+
+  _moreSidebarSync() {
+    const key=Symbol.for("dwains-more.sidebar-owner");
+    const route=()=>/^\/dwains-more(?:\/|$)/.test(window.location.pathname);
+    let state=window[key];
+    if(!this.isConnected||!route()){if(state?.owner===this)state.release();return;}
+    let main=this;
+    for(let depth=0;main&&depth<40;depth++){if(main.localName==="home-assistant-main")break;main=main.parentNode||main.getRootNode?.().host;}
+    if(main?.localName!=="home-assistant-main")return;
+    const drawer=main.shadowRoot?.querySelector("ha-drawer"),sidebar=drawer?.querySelector("ha-sidebar");
+    const native=()=>main.narrow||main.hass?.dockedSidebar==="always_hidden"||main.hass?.kioskMode||main.hass?.auth?.external?.config?.hasSidebar;
+    if(state&&(state.main!==main||state.drawer!==drawer||native())){state.release();state=undefined;}
+    if(!drawer||!sidebar||native()||!("type" in drawer)||!("open" in drawer))return;
+    if(state){state.owner=this;state.sync();return;}
+    if(drawer.type==="modal")return;
+    const saved={width:drawer.style.getPropertyValue("--ha-sidebar-width"),priority:drawer.style.getPropertyPriority("--ha-sidebar-width"),type:drawer.type,narrow:sidebar.narrow,expand:sidebar.alwaysExpand};
+    state={owner:this,main,drawer,path:window.location.pathname,open:false};
+    const sync=()=>{
+      if(window[key]!==state)return;
+      if(!route()||native()){state.release();return;}
+      if(drawer.type!=="modal")drawer.type="modal";
+      if(drawer.open!==state.open)drawer.open=state.open;
+      if(!sidebar.narrow)sidebar.narrow=true;
+      if(!sidebar.alwaysExpand)sidebar.alwaysExpand=true;
+    };
+    const menu=e=>{if(!route()||main._sidebarEditMode)return;e.stopImmediatePropagation();state.open=e.detail?.open??!state.open;sync();};
+    const closed=()=>{state.open=false;sync();};
+    const changed=()=>{if(!route()){state.release();return;}if(state.path!==window.location.pathname){state.path=window.location.pathname;state.open=false;}sync();};
+    const observer=window.MutationObserver?new window.MutationObserver(sync):null;
+    state.sync=sync;
+    state.release=()=>{
+      if(window[key]!==state)return;
+      delete window[key];observer?.disconnect();
+      main.removeEventListener("hass-toggle-menu",menu,true);
+      drawer.removeEventListener("hass-drawer-closed",closed);
+      window.removeEventListener("location-changed",changed);window.removeEventListener("popstate",changed);
+      if(saved.width)drawer.style.setProperty("--ha-sidebar-width",saved.width,saved.priority);else drawer.style.removeProperty("--ha-sidebar-width");
+      drawer.open=false;drawer.type=native()?"modal":saved.type;sidebar.narrow=!!native()||saved.narrow;sidebar.alwaysExpand=!!native()||saved.expand;
+    };
+    window[key]=state;
+    main.addEventListener("hass-toggle-menu",menu,true);drawer.addEventListener("hass-drawer-closed",closed);
+    window.addEventListener("location-changed",changed);window.addEventListener("popstate",changed);
+    drawer.style.setProperty("--ha-sidebar-width","calc(256px + var(--safe-area-inset-left, 0px))");
+    observer?.observe(drawer,{attributes:true,attributeFilter:["type"]});observer?.observe(main,{attributes:true,attributeFilter:["modal","expanded"]});
+    sync();
+  }
+  _moreSidebarConnect(){this._moreSidebarResize=()=>this._moreSidebarSync();window.addEventListener("resize",this._moreSidebarResize);this._moreSidebarSync();queueMicrotask(()=>this._moreSidebarSync());}
+  _moreSidebarDisconnect(){window.removeEventListener("resize",this._moreSidebarResize);const key=Symbol.for("dwains-more.sidebar-owner");queueMicrotask(()=>{const state=window[key];if(state?.owner===this&&!this.isConnected)state.release();});}
       connectedCallback() {
         super.connectedCallback();
+        this._moreSidebarConnect();
         this._viewportNavigation.connect(this);
         this._subscriptions.connect();
         this._listeners.listen('location-changed', window, 'location-changed', this._routeChanged);
@@ -259,6 +309,7 @@ class DwainsNavigationCard extends LitElement {
 
       disconnectedCallback() {
         super.disconnectedCallback();
+        this._moreSidebarDisconnect();
         this._viewportNavigation.disconnect();
         this._subscriptions.disconnect();
         this._listeners.disconnect();
@@ -402,7 +453,7 @@ class DwainsNavigationCard extends LitElement {
                 <button
                     type="button"
                     @click=${this._toggleSidebarClick}
-                    class="toggle-sidebar sidebar-${this._hass.dockedSidebar} ${window.location.pathname === "/dwains-more/home" ? "dd-more-home-menu" : ""}"
+                    class="toggle-sidebar sidebar-${this._hass.dockedSidebar}"
                     aria-label=${this._hass.localize?.('ui.common.menu') || 'Menu'}
                 >
                     <ha-icon icon="${"mdi:menu"}"></ha-icon>
