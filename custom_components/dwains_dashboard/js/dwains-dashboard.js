@@ -4379,15 +4379,21 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
     }
     _moreSyncDrawer() {
       if (!this._moreMedia?.matches || !this.isConnected) { this._moreRestoreDrawer(); return; }
-      if (this._moreDrawer) return;
+      if (this._moreDrawer) {
+        const { main } = this._moreDrawer;
+        if (main.narrow || main.hass?.dockedSidebar === 'always_hidden' || main.hass?.kioskMode) this._moreRestoreDrawer();
+        else return;
+      }
       const main = this._moreFindMain();
       const drawer = main?.shadowRoot?.querySelector('ha-drawer');
       const sidebar = drawer?.querySelector('ha-sidebar');
       // Already native-modal, external app, older HA, or kiosk: leave HA in control.
-      if (!drawer || !sidebar || !('type' in drawer) || !('open' in drawer) || drawer.type ||
+      if (!drawer || !sidebar || main.narrow || main.hass?.dockedSidebar === 'always_hidden' || !('type' in drawer) || !('open' in drawer) || drawer.type ||
           main.hass?.auth?.external?.config?.hasSidebar || main.hass?.kioskMode) return;
       this._moreDrawer = { main, drawer, sidebar, type: drawer.type, open: drawer.open,
-        narrow: sidebar.narrow, alwaysExpand: sidebar.alwaysExpand };
+        narrow: sidebar.narrow, alwaysExpand: sidebar.alwaysExpand,
+        sidebarWidth: drawer.style.getPropertyValue('--ha-sidebar-width'),
+        sidebarWidthPriority: drawer.style.getPropertyPriority('--ha-sidebar-width') };
       this._moreMenuEvent = event => {
         if (!this._moreDrawer || !this._moreMedia?.matches) return;
         event.stopImmediatePropagation();
@@ -4396,6 +4402,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
       this._moreDrawerClosed = () => { drawer.open = false; };
       main.addEventListener('hass-toggle-menu', this._moreMenuEvent, true);
       drawer.addEventListener('hass-drawer-closed', this._moreDrawerClosed);
+      drawer.style.setProperty('--ha-sidebar-width', 'calc(256px + var(--safe-area-inset-left, 0px))');
       drawer.type = 'modal'; drawer.open = false;
       sidebar.narrow = true; sidebar.alwaysExpand = true;
     }
@@ -4405,8 +4412,12 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
       this._moreDrawer = undefined;
       saved.main.removeEventListener('hass-toggle-menu', this._moreMenuEvent, true);
       saved.drawer.removeEventListener('hass-drawer-closed', this._moreDrawerClosed);
-      saved.drawer.open = saved.open; saved.drawer.type = saved.type;
-      saved.sidebar.narrow = saved.narrow; saved.sidebar.alwaysExpand = saved.alwaysExpand;
+      if (saved.sidebarWidth) saved.drawer.style.setProperty('--ha-sidebar-width', saved.sidebarWidth, saved.sidebarWidthPriority);
+      else saved.drawer.style.removeProperty('--ha-sidebar-width');
+      const nativeModal = saved.main.narrow || saved.main.hass?.dockedSidebar === 'always_hidden' || saved.main.hass?.kioskMode;
+      saved.drawer.open = false; saved.drawer.type = nativeModal ? 'modal' : saved.type;
+      saved.sidebar.narrow = nativeModal || saved.narrow;
+      saved.sidebar.alwaysExpand = nativeModal || saved.alwaysExpand;
     }
     _moreDisconnect() {
       this._moreRestoreDrawer();
@@ -5462,6 +5473,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
           .dd-homepage-columns.dd-more-selected { grid-template-columns: clamp(220px,26vw,300px) minmax(0,1fr); }
           .dd-more-selected > .dd-more-overview { position: sticky; top: 3.5rem; max-height: calc(100dvh - 4rem); overflow: auto; overscroll-behavior: contain; padding: .5rem .625rem; }
           .dd-more-selected > .dd-more-detail { display: block !important; padding: .5rem .75rem; animation: dd-more-reveal 280ms ease both; }
+          .dd-more-selected .dd-area-view.block { animation: dd-more-reveal 220ms ease both; }
           .dd-more-selected .dd-more-home-summary { display: none; }
           .dd-more-selected .dd-more-room-controls { display: flex; align-items: center; justify-content: space-evenly; position: sticky; top: 0; z-index: 5; padding: .3rem; gap: .5rem; background: var(--primary-background-color); }
           .dd-more-room-controls button { display: grid; place-items: center; min-height: 44px; min-width: 44px; flex: 1; border: 0; border-radius: var(--ha-card-border-radius,8px); color: var(--primary-color); background: var(--ha-card-background,var(--card-background-color)); cursor: pointer; font: inherit; font-size: .75rem; }
@@ -5477,7 +5489,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
           .dd-more-back { display: none !important; }
         }
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
-        @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail { transition: none !important; animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }
         .dd-overview-grid {
           box-sizing: border-box;
           width: 100%;
