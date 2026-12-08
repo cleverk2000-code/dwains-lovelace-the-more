@@ -127,10 +127,21 @@ export const subtleHouseInformationStyles = (css) => css`
     color: var(--primary-text-color);
   }
 
+  /* DD_MORE_COMPACT_SUMMARY_V1: balanced vertical padding; retain horizontal spacing and icon/text sizes. */
   ha-card .dd-header-tabs {
     gap: 0.45rem;
-    padding: 0.7rem;
+    height: auto;
+    padding: 0.35rem 0.7rem;
+    align-items: center;
   }
+  ha-card .dd-header-tab .round-badge {
+    height: 1.5rem !important;
+    padding-bottom: 0;
+    align-items: center;
+  }
+  ha-card .dd-header-tab .round-badge > div { align-items: center; }
+  ha-card .dd-header-tabs:has(img.rounded-full) .round-badge { height: 50px !important; }
+  ha-card .dd-header-tab > div > span { display: block; }
 
   ha-card .dd-header-tab {
     padding: 0;
@@ -143,7 +154,7 @@ export const subtleHouseInformationStyles = (css) => css`
 
   ha-card .dd-header-tab > div {
     box-sizing: border-box;
-    padding: 0.35rem 0.55rem;
+    padding: 0.2rem 0.55rem;
     border: 0;
     border-radius: var(--dd-subtle-radius-small);
     background: transparent;
