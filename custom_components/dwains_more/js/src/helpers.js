@@ -47,7 +47,7 @@ export async function createCardElementSafe(cardHelpers, config, hassObj) {
   const tag = typeof config?.type === 'string'
     ? config.type.replace(/^custom:/, '')
     : '';
-  const isDwainsCard = tag.startsWith('dwains-')
+  const isDwainsCard = tag.startsWith('ddmore-')
     || ['ddmore-homepage-card', 'ddmore-devices-card', 'ddmore-more-page-card', 'ddmore-more-pages-card'].includes(tag);
   let originalError;
 

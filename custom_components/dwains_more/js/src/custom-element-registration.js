@@ -6,7 +6,7 @@ function isDwainsElementName(name) {
   if (typeof name !== "string") return false;
   const publicName = name.endsWith("-ddfix") ? name.slice(0, -6) : name;
   return (
-    publicName.startsWith("dwains-")
+    publicName.startsWith("ddmore-")
     || publicName === "ddmore-homepage-card"
     || publicName === "ddmore-devices-card"
     || publicName === "ddmore-more-page-card"

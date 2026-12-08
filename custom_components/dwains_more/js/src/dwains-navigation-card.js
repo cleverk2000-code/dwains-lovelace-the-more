@@ -109,7 +109,7 @@ class DwainsNavigationCard extends LitElement {
             -webkit-tap-highlight-color: transparent;
         }
         
-        @media (orientation: landscape) and (min-width: 700px) { .toggle-sidebar.dd-more-home-menu { display: block; } }
+        @media (orientation: landscape) and (min-width: 480px) { .toggle-sidebar.dd-more-home-menu { display: block; } }
 .sidebar-always_hidden {
             /* User has the sidebar hidden so always show the button */
             display: block !important;
