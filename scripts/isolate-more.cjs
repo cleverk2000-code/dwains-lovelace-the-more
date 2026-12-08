@@ -9,7 +9,7 @@ function transform(s){
   s=s.replace(/dwains-dashboard(?![a-z0-9-])/g,'dwains-more');
   s=s.replace(/dwains-more(?=\.js(?:\b|$))/g,'dwains-dashboard');
   const re=new RegExp('(?<![a-z0-9_-])(?<!\\./)('+tags.sort((a,b)=>b.length-a.length).join('|')+')(?![a-z0-9_-]|\\.js)','g');
-  return s.replace(re,m=>replacements[m]);
+  return s.replace(re,m=>replacements[m]).replace(/startsWith\((["'])dwains-\1\)/g,(_,quote)=>'startsWith('+quote+'ddmore-'+quote+')');
 }
 fs.rmSync(dst,{recursive:true,force:true}); fs.cpSync(src,dst,{recursive:true});
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
@@ -20,12 +20,12 @@ for(const file of walk(dst)){
 }
 const manifestPath=path.join(dst,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.1';
+manifest.domain='dwains_more'; manifest.name='Dwains More'; manifest.version='3.11.2';
 manifest.documentation='https://github.com/cleverk2000-code/dwains-lovelace-the-more';
 manifest.issue_tracker=manifest.documentation+'/issues';
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 const constPath=path.join(dst,'const.py');
-let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.1"');
+let c=fs.readFileSync(constPath,'utf8').replace('VERSION = "3.11.0"','VERSION = "3.11.2"');
 const setupPath=path.join(dst,'__init__.py');
 let setup=fs.readFileSync(setupPath,'utf8');
 setup=setup.replace('import logging','import logging\nfrom .clone_layout import clone_layout_once');
@@ -81,6 +81,25 @@ c=c.replace(/FRONTEND_ASSET_REVISION = "[^"]+"/,'FRONTEND_ASSET_REVISION = "'+di
 fs.writeFileSync(constPath,c);
 const check=fs.readFileSync(bundle,'utf8');
 new vm.Script(check);
+if (/startsWith\(["']dwains-["']\)/.test(check)) throw Error('Original custom element prefix retained in bundle');
+const assert=require('node:assert/strict');
+const registrySource=fs.readFileSync(path.join(dst,'js/src/custom-element-registration.js'),'utf8');
+const registryModule={exports:{}};
+const runtime={};
+new vm.Script('(function(require,module){'+registrySource+'\n})').runInNewContext()(()=>({getDwainsRuntimeState:()=>runtime}),registryModule);
+const registry=new Map(), api=registryModule.exports;
+const mockRegistry={get:name=>registry.get(name),define:(name,ctor)=>registry.set(name,ctor)};
+for(const tag of tags){
+  const name=replacements[tag];
+  if(tag==='card-tools-popup'||tag==='dd-lazy-card') continue;
+  assert.equal(api.isDwainsElementName(name),true,name);
+  assert.equal(api.isDwainsElementName(name+'-ddfix'),true,name);
+  const C=class {setConfig(){}};
+  api.defineDwainsElement(name,C,{registry:mockRegistry,windowObject:{}});
+  assert.equal(registry.get(name),C,name);
+}
+assert.equal(api.isDwainsElementName('dwains-notification-card'),false);
+console.log('Namespaced component registrations and ddfix variants verified:',registry.size);
 for(const p of ['dwains_more/configuration/get','/dwains-more/home','ddmore-homepage-card','ddmore-dwains-dashboard-layout','dwains-more.runtime'])if(!check.includes(p))throw Error('missing isolated marker '+p);
 for(const p of ['dwains_dashboard/configuration/get','/dwains-dashboard/home'])if(check.includes(p))throw Error('old route or API present '+p);
 const yaml=fs.readFileSync(path.join(dst,'lovelace/views/01.homepage.yaml'),'utf8');
