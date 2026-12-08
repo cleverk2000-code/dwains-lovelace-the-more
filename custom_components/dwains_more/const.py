@@ -1,5 +1,5 @@
 DOMAIN = "dwains_more"
-VERSION = "3.12.7"
+VERSION = "3.12.8"
 BACKEND_BUILD_REVISION = "20261203.1"
 # Keep the integration version compatible while giving changed frontend
 # artifacts a distinct module URL. The revision is the leading digest of the
