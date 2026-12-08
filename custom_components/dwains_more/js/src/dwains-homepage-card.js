@@ -358,6 +358,7 @@ function getDwainsHass() {
     play();return result;
   }
 
+_moreResetDetailScroll(){const id=window.location.hash.slice(1);if(id===this._moreDetailScrollId)return;this._moreDetailScrollId=id;if(id&&window.matchMedia("(orientation: landscape) and (min-width: 480px)").matches){const panel=this.shadowRoot?.querySelector(".dd-homepage-columns.dd-more-selected > .dd-more-detail");if(panel)panel.scrollTop=0;}}
     _moreHome() {
       this._backButtonClick();
       this.requestUpdate();
@@ -427,7 +428,7 @@ async connectedCallback(){
 	      );
 	    }
 
-	    updated(){ this._moreQueueSensorFit();
+	    updated(){ this._moreResetDetailScroll();this._moreQueueSensorFit();
 	      this._scheduleIconRepoke();
 	      this._layoutMasonry();
           this._syncRoomSortables();
@@ -3305,6 +3306,29 @@ async connectedCallback(){
  .dd-more-selected > .dd-more-detail, .dd-more-selected .dd-area-view.block { animation: none !important; }
  .dd-more-motion-layer { position: fixed !important; inset: 0 !important; z-index: 15; pointer-events: none !important; overflow: hidden !important; background: transparent !important; }
  .dd-more-motion-layer .dd-more-motion-ghost { position: absolute !important; transform-origin: top left !important; pointer-events: none !important; transition: none !important; will-change: transform,opacity; }
+}
+/* DD_MORE_INDEPENDENT_SCROLL_V1 */
+@media (orientation: landscape) and (min-width: 480px) {
+  .dd-homepage-horizontal-scroll:has(> .dd-homepage-columns.dd-more-selected) {
+    height: calc(100dvh - var(--dd-more-nav-height, 5rem) - .5rem - 1px);
+    min-height: 0; overflow: hidden;
+  }
+  .dd-homepage-columns.dd-more-selected {
+    height: 100%; min-height: 0; grid-template-rows: minmax(0,1fr);
+    align-items: stretch !important; overflow: hidden;
+  }
+  .dd-homepage-columns.dd-more-selected > .dd-more-overview {
+    position: relative; top: auto; height: 100%; max-height: none;
+    min-height: 0; box-sizing: border-box; overflow: hidden;
+  }
+  .dd-more-selected .dd-more-overview > #areas {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .dd-homepage-columns.dd-more-selected > .dd-more-detail {
+    height: 100%; min-height: 0; box-sizing: border-box;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
         @keyframes dd-more-reveal { from { opacity: .4; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
         @media (prefers-reduced-motion: reduce) { .dd-homepage-columns, .dd-more-detail, .dd-area-view.block { transition: none !important; animation: none !important; } }

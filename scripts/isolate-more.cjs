@@ -176,6 +176,20 @@ for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']){
   });
 }
 
+// Keep independent landscape scroll in regenerated source and production bundle.
+const independentScrollCss="/* DD_MORE_INDEPENDENT_SCROLL_V1 */\n@media (orientation: landscape) and (min-width: 480px) {\n  .dd-homepage-horizontal-scroll:has(> .dd-homepage-columns.dd-more-selected) {\n    height: calc(100dvh - var(--dd-more-nav-height, 5rem) - .5rem - 1px);\n    min-height: 0; overflow: hidden;\n  }\n  .dd-homepage-columns.dd-more-selected {\n    height: 100%; min-height: 0; grid-template-rows: minmax(0,1fr);\n    align-items: stretch !important; overflow: hidden;\n  }\n  .dd-homepage-columns.dd-more-selected > .dd-more-overview {\n    position: relative; top: auto; height: 100%; max-height: none;\n    min-height: 0; box-sizing: border-box; overflow: hidden;\n  }\n  .dd-more-selected .dd-more-overview > #areas {\n    min-height: 0; overflow-y: auto; overscroll-behavior: contain;\n  }\n  .dd-homepage-columns.dd-more-selected > .dd-more-detail {\n    height: 100%; min-height: 0; box-sizing: border-box;\n    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;\n    scrollbar-width: thin;\n  }\n}";
+const independentScrollMethod="_moreResetDetailScroll(){const id=window.location.hash.slice(1);if(id===this._moreDetailScrollId)return;this._moreDetailScrollId=id;if(id&&window.matchMedia(\"(orientation: landscape) and (min-width: 480px)\").matches){const panel=this.shadowRoot?.querySelector(\".dd-homepage-columns.dd-more-selected > .dd-more-detail\");if(panel)panel.scrollTop=0;}}";
+for(const file of ['js/src/dwains-homepage-card.js','js/dwains-dashboard.js']){
+  edit(file,s=>{
+    s=exact(s,'        @keyframes dd-more-reveal',independentScrollCss+'\n        @keyframes dd-more-reveal');
+    s=exact(s,'    _moreHome() {',independentScrollMethod+'\n    _moreHome() {');
+    let count=0;
+    s=s.replace(/updated\(\)\s*\{\s*this\._moreQueueSensorFit\(\)/g,v=>{count++;return v.replace('this._moreQueueSensorFit()','this._moreResetDetailScroll();this._moreQueueSensorFit()');});
+    if(count!==1)throw Error('Independent scroll updated anchor mismatch '+count);
+    return s;
+  });
+}
+
 const bundle=path.join(dst,'js/dwains-dashboard.js');
 const bytes=fs.readFileSync(bundle);
 const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8);
