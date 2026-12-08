@@ -2025,13 +2025,13 @@ async connectedCallback(){
       return html`
         <div class="relative" data-area-id='${data.area.area_id}'>
           <div
-            class="flex justify-between h-44 p-3 area-button ${window.location.hash.slice(1)===data.area.area_id?"dd-more-current":""} ${this.selectedArea == data.area.area_id && !this.configuration['homepage_header']['v2_mode'] ? 'current' : ''}"
+            class="flex justify-between h-44 p-3 area-button dd-more-room-card ${window.location.hash.slice(1)===data.area.area_id?"dd-more-current":""} ${this.selectedArea == data.area.area_id && !this.configuration['homepage_header']['v2_mode'] ? 'current' : ''}"
             data-area-id='${data.area.area_id}'
             @click=${this._handleAreaClick}
             .lightState=${this._isOn(entitiesByDomain, 'light')}
             @dblclick="${this._handleAreaDoubleClick}"
           >
-            <div class="h-full flex flex-wrap content-between">
+            <div class="dd-more-room-main h-full flex flex-wrap content-between">
               <div class="w-full ha-icon">
                 ${areaIcon ? html`
                   <ha-icon
@@ -3061,7 +3061,7 @@ async connectedCallback(){
                 </div>
               </div>
               <div class="dd-more-detail w-full ${this.configuration['homepage_header']['v2_mode'] ? "" : "lg-w-1-2 xl-w-2-3"} ${!window.location.hash ? (this.configuration['homepage_header']['v2_mode'] ? "hidden" : "hidden lg-block") : ""} p-4">
-                ${this.data.map((i) => this._renderAreaView(i))}
+                <nav class="dd-more-portrait-nav" aria-label="방 선택">${this.data.map(item => html`<button type="button" data-area-id=${item.area.area_id} aria-current=${window.location.hash.slice(1)===item.area.area_id?"true":"false"} @click=${this._handleAreaClick} title=${item.area.name}><ha-icon .hass=${this._hass} .icon=${this.configuration.areas?.[item.area.area_id]?.icon || item.area.icon || "mdi:texture-box"}></ha-icon><span>${item.area.name}</span></button>`)}</nav>${this.data.map((i) => this._renderAreaView(i))}
               </div>
             </div>
             </div>
@@ -3086,6 +3086,68 @@ async connectedCallback(){
           width: 100%;
           min-width: 0;
           max-width: 100%;
+        }
+
+        /* DD_MORE_ROOM_POLISH_V1: normal-flow badges, no clipping at narrow widths. */
+        .dd-dashboard-style-refresh .area-button.dd-more-room-card {
+          display: grid !important; grid-template-columns: minmax(0,1fr) auto;
+          align-items: start; gap: .3rem; height: auto !important; min-height: 10rem;
+          box-sizing: border-box; padding: .65rem; overflow: visible;
+        }
+        .dd-more-room-card > .dd-more-room-main {
+          display: grid !important; grid-template-rows: 3.5rem auto; align-content: start;
+          height: auto; min-height: 0; min-width: 0; max-width: none !important;
+          gap: .45rem;
+        }
+        .dd-more-room-card .dd-more-room-main > .ha-icon { width: 100%; height: 3.5rem; display: flex; align-items: center; justify-content: flex-start; }
+        .dd-more-room-card .dd-more-room-main > .ha-icon > ha-icon { width: 3rem !important; height: 3rem !important; margin: 0 !important; }
+        .dd-more-room-card h3 { margin: 0 0 .2rem !important; overflow-wrap: anywhere; }
+        .dd-more-room-card .sensors { display: block !important; max-height: none !important; overflow: visible !important; white-space: normal; font-size: .85rem !important; }
+        .dd-more-room-card .info, .dd-more-room-card .info.room-aqi-info {
+          position: static !important; inset: auto !important; display: grid !important;
+          grid-template-columns: minmax(0, max-content); grid-auto-rows: minmax(1.35rem,auto);
+          align-content: start; align-items: center; justify-items: end;
+          height: auto !important; min-height: 0; max-height: none !important;
+          gap: .12rem; overflow: visible !important; min-width: 0; margin: 0; padding: 0;
+        }
+        .dd-more-room-card .info > *, .dd-more-room-card .room-fan-aqi-pair > * { margin: 0 !important; }
+        .dd-more-room-card .info .info-badge { box-sizing: border-box; min-height: 1.35rem !important; min-width: 1.6rem !important; padding: .05rem .14rem !important; white-space: nowrap; justify-content: flex-end; gap: .1rem; line-height: 1; }
+        .dd-more-room-card .info .info-badge ha-icon { width: 1.2rem !important; height: 1.2rem !important; margin: 0 !important; flex: none; }
+        .dd-more-room-card .info .room-aqi-badge { justify-content: center; }
+        .dd-more-room-card .info .room-fan-aqi-pair { display: contents; }
+        .dd-more-room-card .info br { display: none !important; }
+        .dd-overview-grid > [data-area-id] { min-width: 0; display: flex; flex-direction: column; }
+        .dd-overview-grid > [data-area-id] > .dd-more-room-card { flex: 1; }
+        .dd-more-portrait-nav { display: none; }
+        @media (orientation: landscape) and (min-width: 480px) {
+          .dd-more-selected #areas > .flex:first-child { display: none; }
+          .dd-more-selected .dd-more-room-controls { margin: 0 0 .4rem; background: var(--primary-background-color); }
+          .dd-more-selected .dd-more-overview { padding-top: 0; }
+          .dd-dashboard-style-refresh .dd-more-selected .dd-more-room-card { min-height: 5.8rem; padding: .45rem; gap: .2rem; }
+          .dd-more-selected .dd-more-room-card > .dd-more-room-main { grid-template-rows: 1.9rem auto; gap: .2rem; min-height: 0; }
+          .dd-more-selected .dd-more-room-main > .ha-icon { height: 1.9rem; }
+          .dd-more-selected .dd-more-room-main > .ha-icon > ha-icon { height: 1.65rem !important; width: 1.65rem !important; }
+          .dd-more-selected .dd-more-room-card .info, .dd-more-selected .dd-more-room-card .info.room-aqi-info { grid-template-columns: repeat(2,minmax(0,max-content)); }
+          .dd-more-selected .dd-more-room-card .sensors { font-size: .75rem !important; }
+        }
+        @media (orientation: portrait), (max-width: 479px) {
+          .dd-more-selected > .dd-more-overview { display: none !important; }
+          .dd-more-selected > .dd-more-detail { display: block !important; width: 100% !important; box-sizing: border-box; }
+          .dd-more-selected .dd-more-portrait-nav {
+            display: flex; gap: .25rem; overflow-x: auto; overscroll-behavior-x: contain;
+            scrollbar-width: none; padding: .25rem 0 .5rem; margin: 0 0 .35rem;
+            position: sticky; top: 0; z-index: 10; background: var(--primary-background-color);
+          }
+          .dd-more-portrait-nav::-webkit-scrollbar { display: none; }
+          .dd-more-portrait-nav button { flex: 0 0 4.2rem; min-width: 0; min-height: 3.8rem; border: 0;
+            background: transparent; border-radius: .65rem; color: var(--secondary-text-color);
+            display: grid; grid-template-rows: 1.75rem auto; justify-items: center; align-items: center;
+            gap: .2rem; padding: .35rem .15rem; font: inherit; font-size: .7rem; cursor: pointer;
+          }
+          .dd-more-portrait-nav button ha-icon { --mdc-icon-size: 1.65rem; color: var(--primary-color); }
+          .dd-more-portrait-nav button span { width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .dd-more-portrait-nav button[aria-current="true"] { color: var(--primary-color); background: var(--secondary-background-color); box-shadow: inset 0 0 0 1px var(--primary-color); }
+          .dd-more-portrait-nav button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
         }
 
         /* DD_MORE_LANDSCAPE_V1 DD_MORE_MOBILE_V2: preserve the native room cards and detail editors. */
