@@ -290,6 +290,58 @@ function getDwainsHass() {
     }
     _energyOpen(){window.location.hash="dd-energy";this.selectedArea="dd-energy";window.scrollTo(0,0);this._energySync();this.requestUpdate();}
     _energyKey(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();this._energyOpen();}}
+
+    /* DD_MORE_ENERGY_COST_V1 */
+    _energyRates(){
+      if(this._energyRateConfig)return this._energyRateConfig;
+      let saved={};try{saved=JSON.parse(localStorage.getItem("dd-more-energy-rates-v1")||"{}")||{};}catch{}
+      const clean=v=>v!==null&&v!==""&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000?Number(v):null;
+      return this._energyRateConfig={electric:saved.electric==="low"?"low":"high",heat:clean(saved.heat),hotwater:clean(saved.hotwater)??4650,hotwaterCustom:!!saved.hotwaterCustom,water:clean(saved.water)??1230};
+    }
+    _energySaveRate(key,event){
+      const rates={...this._energyRates()},v=event.currentTarget.value;
+      if(key==="electric")rates.electric=v==="low"?"low":"high";
+      else if(v.trim()===""){rates[key]=key==="hotwater"?4650:key==="water"?1230:null;if(key==="hotwater")rates.hotwaterCustom=false;}
+      else if(Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000){rates[key]=Number(v);if(key==="hotwater")rates.hotwaterCustom=true;}
+      else{return;}
+      this._energyRateConfig=rates;try{localStorage.setItem("dd-more-energy-rates-v1",JSON.stringify(rates));}catch{}
+      this.requestUpdate();
+    }
+    _energyBill(key,amount,month,baseCharge=true){
+      const v=this._energyNum(amount);if(v===null||v<0)return null;
+      const rates=this._energyRates();
+      if(key!=="electric"){const r=rates[key];return r===null||r===undefined?null:Math.round(v*r);}
+      const high=rates.electric==="high",summer=month===6||month===7,winter=month===11||month===0||month===1;
+      const a=summer?300:200,b=summer?450:400,unit=high?[105,174,242.3]:[120,214.6,307.3],basic=high?[730,1260,6060]:[910,1600,7300];
+      let power=Math.min(v,a)*unit[0]+Math.max(0,Math.min(v,b)-a)*unit[1]+Math.max(0,v-b)*unit[2];
+      if((summer||winter)&&v>1000)power+=(v-1000)*((high?601.3:736.2)-unit[2]);
+      const subtotal=Math.floor(power)+Math.floor(v*9)+Math.floor(v*5)+(baseCharge?basic[v<=a?0:v<=b?1:2]:0);
+      return Math.floor((subtotal+Math.round(subtotal*.1)+Math.floor(subtotal*.027/10)*10)/10)*10;
+    }
+    _energyWon(v){return v===null||v===undefined?"—":Math.round(v).toLocaleString("ko-KR")+"원";}
+    _energyCosts(key,summary){
+      const date=this._energyDate(),total=summary.month,today=summary.day,rows=this._energyRows(key);
+      const month=this._energyBill(key,total,date.m);
+      const before=total===null||today===null?null:Math.max(0,total-today);
+      const prev=this._energyBill(key,before,date.m,before!==0);
+      const day=key==="electric"?(month===null||prev===null||today===null?null:today===0?0:Math.max(0,month-prev)):this._energyBill(key,today,date.m);
+      const dayStart=Date.parse(this._energyStart(date.y,date.m,date.d));
+      const done=rows.filter(r=>Number(r.start)<dayStart&&this._energyNum(r.change)!==null);
+      const count=new Set(done.map(r=>Number(r.start))).size;
+      const days=new Date(Date.UTC(date.y,date.m+1,0)).getUTCDate();
+      const projected=total!==null&&count===date.d-1&&count>=3?Math.max(total,done.reduce((n,r)=>n+Number(r.change),0)/count*days):null;
+      return {day,month,forecast:this._energyBill(key,projected,date.m)};
+    }
+    _renderEnergyRates(tag){
+      const r=this._energyRates();
+      return tag`<details class="dd-energy-rate-settings"><summary>예상 요금 기준 · 단가 설정</summary><div class="dd-energy-rate-fields">
+        <label>전기 계약<select .value=${r.electric} @change=${e=>this._energySaveRate("electric",e)}><option value="high">주택용 고압 (기본)</option><option value="low">주택용 저압</option></select></label>
+        <label>난방 (원/표시 단위)<input type="number" min="0" max="1000000" step="any" placeholder="고지서 단가 입력" .value=${r.heat===null?"":String(r.heat)} @change=${e=>this._energySaveRate("heat",e)}></label>
+        <label>온수 (원/m³)<input type="number" min="0" max="1000000" step="any" .value=${String(r.hotwater)} @change=${e=>this._energySaveRate("hotwater",e)}></label>
+        <label>수도 (원/m³)<input type="number" min="0" max="1000000" step="any" .value=${String(r.water)} @change=${e=>this._energySaveRate("water",e)}></label>
+      </div><small>전기: 2026년 4분기 요율·누진제·부가세·기금 포함(할인 제외). 수도: 서울 사용료 1,230원/m³(기본료 제외). 온수: 참고 단가 4,650원/m³, 난방은 고지서 단가 확인 필요. 공용요금 제외. 설정은 이 브라우저에 저장됩니다.</small></details>`;
+    }
+
     _energySetPeriod(period){this._energyPeriod=period;this._energySync();this.requestUpdate();}
     _renderEnergyCard(tag){
       if(this.areaEditMode)return "";
@@ -309,15 +361,19 @@ function getDwainsHass() {
       return tag`<div class="dd-area-view w-full mb-12 block dd-energy-detail" id="dd-energy">
         <div class="dd-area-view-header dd-detail-view-header"><div class="dd-area-view-title dd-detail-view-title"><h2 class="font-semibold text-lg"><ha-icon icon="mdi:lightning-bolt"></ha-icon> 에너지 사용량</h2><span class="text-gray">BESTIN · 시간별 장기 통계 기준</span></div></div>
         <div class="dd-energy-tabs"><button type="button" aria-pressed=${period==="day"} @click=${()=>this._energySetPeriod("day")}>일별</button><button type="button" aria-pressed=${period==="month"} @click=${()=>this._energySetPeriod("month")}>월별</button></div>
+        ${this._renderEnergyRates(tag)}
         ${cache?.error?tag`<div class="dd-energy-message">통계 조회 실패 · 기존 자료가 있으면 표시합니다.</div>`:!cache?.rows?tag`<div class="dd-energy-message">통계 불러오는 중…</div>`:""}
         <div class="dd-energy-detail-grid">${this._energyDefs().map(d=>{
           const [key,name,icon,color,unit,rt,dec]=d,s=this._energySummary(key),current=this._energyNum(this._hass?.states?.[this._energyId(key,"realtime")]?.state);
+          const cost=this._energyCosts(key,s),rates=this._energyRates();
           const map=new Map(this._energyRows(key,period).map(r=>[Number(r.start),this._energyNum(r.change)]));
           const values=slots.map(x=>map.get(x.start)??null);
           const max=Math.max(.001,...values.filter(x=>x!==null&&x>=0));
           return tag`<ha-card class="dd-energy-graph" style=${"--energy-color:"+color}>
             <div class="dd-energy-graph-head"><ha-icon .icon=${icon}></ha-icon><h3>${name}</h3><small>현재 ${current===null?"—":current+" "+rt}</small></div>
-            <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong></div><div><small>이번 달 사용량</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong></div></div>
+            <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.day)}</span></div><div><small>이번 달 사용량</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.month)}</span></div></div>
+            <div class="dd-energy-forecast"><span>월말 예상 요금</span><strong>${this._energyWon(cost.forecast)}</strong></div>
+            <small class="dd-energy-cost-note">${key==="electric"?"주택용 "+(rates.electric==="high"?"고압":"저압")+" · 오늘은 누진 증가분":key==="heat"&&rates.heat===null?"난방 고지서 단가 입력 필요":key==="hotwater"&&!rates.hotwaterCustom?"온수 참고 단가 4,650원/m³":key==="water"?"수도 사용료 · 기본료 제외":"입력한 단가 기준"} · 월말은 완료된 일평균 기준</small>
             <div class="dd-energy-chart" role="img" aria-label=${name+" "+(period==="day"?"일별":"월별")+" 사용량 "+slots.map((x,i)=>x.label+": "+(values[i]===null?"기록 없음":values[i])).join(", ")}>
               <div class="dd-energy-axis"><span>${this._energyFormat(max,dec)}</span><span>${this._energyFormat(max/2,dec)}</span><span>0</span></div>
               <div class="dd-energy-bars">${slots.map((x,i)=>{const v=values[i];return tag`<div class="dd-energy-bar-slot" title=${x.label+" · "+(v===null?"기록 없음":this._energyFormat(v,dec)+" "+unit)}><div class="dd-energy-bar-track"><span class=${v===null?"missing":""} style=${"height:"+(v===null?0:Math.max(1,100*Math.max(0,v)/max))+"%"}></span></div><small>${period==="month"||i===0||i===slots.length-1||(i+1)%5===0?x.label:""}</small></div>`;})}</div>
@@ -3401,6 +3457,18 @@ async connectedCallback(){
 .dd-energy-graph-head ha-icon{color:var(--energy-color)}
 .dd-energy-graph-head small{margin-left:auto;white-space:nowrap}
 .dd-energy-graph small,.dd-energy-message{color:var(--secondary-text-color);font-size:.72rem}
+
+.dd-energy-rate-settings{margin:0 0 .65rem;padding:.5rem .75rem;background:var(--ha-card-background,var(--card-background-color));border-radius:var(--dd-subtle-radius,16px);color:var(--secondary-text-color);font-size:.73rem}
+.dd-energy-rate-settings summary{cursor:pointer;padding:.15rem 0}
+.dd-energy-rate-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:.55rem;margin:.5rem 0}
+.dd-energy-rate-fields label{display:grid;gap:.25rem;min-width:0}
+.dd-energy-rate-fields input,.dd-energy-rate-fields select{width:100%;box-sizing:border-box;border:1px solid var(--divider-color);border-radius:7px;background:var(--primary-background-color);color:var(--primary-text-color);font:inherit;padding:.4rem;min-width:0}
+.dd-energy-rate-settings small{font-size:.67rem;line-height:1.45}
+.dd-energy-graph .dd-energy-cost{font-size:.76rem;font-weight:600;color:var(--energy-color);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dd-energy-graph .dd-energy-cost-note{font-size:.62rem;font-weight:400;color:var(--secondary-text-color)}
+.dd-energy-forecast{display:flex;align-items:center;justify-content:space-between;gap:.3rem;padding:.35rem .5rem;border-radius:8px;background:color-mix(in srgb,var(--energy-color) 9%,transparent);font-size:.74rem}
+.dd-energy-forecast strong{color:var(--energy-color);font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+
 .dd-energy-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
 .dd-energy-totals>div{display:grid;gap:.15rem}
 .dd-energy-totals strong{font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--primary-text-color)}
