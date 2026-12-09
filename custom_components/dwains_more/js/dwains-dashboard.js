@@ -4361,7 +4361,6 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
     /* DD_MORE_ENERGY_V1 */
     _energyDefs(){return [
       ["electric","전기","mdi:lightning-bolt","#eac647","kWh","W",1],
-      ["gas","가스","mdi:fire","#ef9047","m³","m³/h",1],
       ["heat","난방","mdi:thermometer","#ef6262","m³","m³/h",2],
       ["hotwater","온수","mdi:water-thermometer-outline","#efa050","m³","m³/h",1],
       ["water","수도","mdi:water-outline","#68a5ed","m³","m³/h",1]
@@ -5763,7 +5762,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
 .dd-energy-mini-head>ha-icon{color:var(--primary-color);--mdc-icon-size:1.35rem;flex:none}
 .dd-energy-mini-head h3{font-size:1rem!important;line-height:1.15;margin:0!important;white-space:nowrap}
 .dd-energy-mini-head .dd-energy-chevron{margin-left:auto;color:var(--secondary-text-color);--mdc-icon-size:1rem}
-.dd-energy-mini-table{display:grid;grid-template-columns: .9rem minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.35fr);align-items:center;gap:.19rem .17rem;font-size:clamp(.6rem,2.65vw,.86rem);line-height:1.2;font-variant-numeric:tabular-nums;min-width:0}
+.dd-energy-mini-table{display:grid;grid-template-columns: .9rem minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.35fr);align-items:center;gap:.30rem .17rem;font-size:clamp(.6rem,2.65vw,.86rem);line-height:1.2;font-variant-numeric:tabular-nums;min-width:0}
 .dd-energy-mini-table>span{text-align:right;white-space:nowrap}
 .dd-energy-mini-table>span:nth-child(-n+4){font-size:.72em;color:var(--secondary-text-color)}
 .dd-energy-mini-table>b{font-size:.88em;white-space:nowrap;font-weight:600}
@@ -5794,7 +5793,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
 .dd-energy-bar-track span.missing{background:transparent}
 .dd-energy-bar-slot small{height:.9rem;font-size:.53rem;white-space:nowrap}
 .dd-energy-graph .dd-energy-warning{color:#eac647}
-@media (orientation:landscape) and (min-width:480px){.dd-dashboard-style-refresh .dd-more-selected .area-button.dd-energy-room{display:flex!important;gap:.15rem}.dd-more-selected .dd-energy-mini-table{font-size:.68rem}.dd-more-selected .dd-energy-mini-note{font-size:.53rem}.dd-energy-detail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}}
+@media (orientation:landscape) and (min-width:480px){.dd-dashboard-style-refresh .dd-more-selected .area-button.dd-energy-room{display:flex!important;gap:.15rem}.dd-more-selected .dd-energy-mini-table{font-size:.68rem;row-gap:.18rem}.dd-more-selected .dd-energy-mini-note{font-size:.53rem}.dd-energy-detail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}}
 
 /* DD_MORE_INDEPENDENT_SCROLL_V1 */
 @media (orientation: landscape) and (min-width: 480px) {
