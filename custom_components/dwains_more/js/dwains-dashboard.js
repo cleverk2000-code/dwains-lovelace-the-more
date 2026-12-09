@@ -4405,20 +4405,20 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
     _energyOpen(){window.location.hash="dd-energy";this.selectedArea="dd-energy";window.scrollTo(0,0);this._energySync();this.requestUpdate();}
     _energyKey(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();this._energyOpen();}}
 
-    /* DD_MORE_ENERGY_COST_V1 */
+    /* DD_MORE_ENERGY_COST_V1 DD_MORE_WIRYE_RATE_202610 */
     _energyRates(){
       if(this._energyRateConfig)return this._energyRateConfig;
-      let saved={};try{saved=JSON.parse(localStorage.getItem("dd-more-energy-rates-v1")||"{}")||{};}catch{}
+      let saved={};try{saved=JSON.parse(localStorage.getItem("dd-more-energy-rates-wirye-202610-v2")||"{}")||{};}catch{}
       const clean=v=>v!==null&&v!==""&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000?Number(v):null;
-      return this._energyRateConfig={electric:saved.electric==="low"?"low":"high",heat:clean(saved.heat),hotwater:clean(saved.hotwater)??4650,hotwaterCustom:!!saved.hotwaterCustom,water:clean(saved.water)??1230};
+      return this._energyRateConfig={electric:saved.electric==="low"?"low":"high",heat:clean(saved.heat)??119845,heatCustom:!!saved.heatCustom,hotwater:clean(saved.hotwater)??6793,hotwaterCustom:!!saved.hotwaterCustom,water:clean(saved.water)??1249,waterCustom:!!saved.waterCustom};
     }
     _energySaveRate(key,event){
       const rates={...this._energyRates()},v=event.currentTarget.value;
       if(key==="electric")rates.electric=v==="low"?"low":"high";
-      else if(v.trim()===""){rates[key]=key==="hotwater"?4650:key==="water"?1230:null;if(key==="hotwater")rates.hotwaterCustom=false;}
-      else if(Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000){rates[key]=Number(v);if(key==="hotwater")rates.hotwaterCustom=true;}
+      else if(v.trim()===""){rates[key]=key==="hotwater"?6793:key==="water"?1249:119845;rates[key+"Custom"]=false;}
+      else if(Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000){rates[key]=Number(v);rates[key+"Custom"]=true;}
       else{return;}
-      this._energyRateConfig=rates;try{localStorage.setItem("dd-more-energy-rates-v1",JSON.stringify(rates));}catch{}
+      this._energyRateConfig=rates;try{localStorage.setItem("dd-more-energy-rates-wirye-202610-v2",JSON.stringify(rates));}catch{}
       this.requestUpdate();
     }
     _energyBill(key,amount,month,baseCharge=true){
@@ -4448,12 +4448,12 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
     }
     _renderEnergyRates(tag){
       const r=this._energyRates();
-      return tag`<details class="dd-energy-rate-settings"><summary>예상 요금 기준 · 단가 설정</summary><div class="dd-energy-rate-fields">
+      return tag`<details class="dd-energy-rate-settings"><summary>위례2차 아이파크 · 2026년 10월분 단가 설정</summary><div class="dd-energy-rate-fields">
         <label>전기 계약<select .value=${r.electric} @change=${e=>this._energySaveRate("electric",e)}><option value="high">주택용 고압 (기본)</option><option value="low">주택용 저압</option></select></label>
-        <label>난방 (원/표시 단위)<input type="number" min="0" max="1000000" step="any" placeholder="고지서 단가 입력" .value=${r.heat===null?"":String(r.heat)} @change=${e=>this._energySaveRate("heat",e)}></label>
+        <label>난방 (원/표시값 1단위, 추정)<input type="number" min="0" max="1000000" step="any" placeholder="단가 입력" .value=${r.heat===null?"":String(r.heat)} @change=${e=>this._energySaveRate("heat",e)}></label>
         <label>온수 (원/m³)<input type="number" min="0" max="1000000" step="any" .value=${String(r.hotwater)} @change=${e=>this._energySaveRate("hotwater",e)}></label>
         <label>수도 (원/m³)<input type="number" min="0" max="1000000" step="any" .value=${String(r.water)} @change=${e=>this._energySaveRate("water",e)}></label>
-      </div><small>전기: 2026년 4분기 요율·누진제·부가세·기금 포함(할인 제외). 수도: 서울 사용료 1,230원/m³(기본료 제외). 온수: 참고 단가 4,650원/m³, 난방은 고지서 단가 확인 필요. 공용요금 제외. 설정은 이 브라우저에 저장됩니다.</small></details>`;
+      </div><small>위례2차 아이파크 2026년 10월 관리비 명세서: 온수 6,793원/톤(기재 단가), 세대 수도 약 1,249원/톤(부과액÷사용량, 서울 공시 1,230원/m³). 난방 119,845원은 명세서 기재 단가이나 HA 원본 단위와 대조 전이라 잠정 계산입니다. 전기 계약은 확인되지 않아 고압을 기본 가정합니다. 세대 사용분 추정, 공용·할인 제외. 설정은 이 브라우저에 저장됩니다.</small></details>`;
     }
 
     _energySetPeriod(period){this._energyPeriod=period;this._energySync();this.requestUpdate();}
@@ -4487,7 +4487,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
             <div class="dd-energy-graph-head"><ha-icon .icon=${icon}></ha-icon><h3>${name}</h3><small>현재 ${current===null?"—":current+" "+rt}</small></div>
             <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.day)}</span></div><div><small>이번 달 사용량</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.month)}</span></div></div>
             <div class="dd-energy-forecast"><span>월말 예상 요금</span><strong>${this._energyWon(cost.forecast)}</strong></div>
-            <small class="dd-energy-cost-note">${key==="electric"?"주택용 "+(rates.electric==="high"?"고압":"저압")+" · 오늘은 누진 증가분":key==="heat"&&rates.heat===null?"난방 고지서 단가 입력 필요":key==="hotwater"&&!rates.hotwaterCustom?"온수 참고 단가 4,650원/m³":key==="water"?"수도 사용료 · 기본료 제외":"입력한 단가 기준"} · 월말은 완료된 일평균 기준</small>
+            <small class="dd-energy-cost-note">${key==="electric"?"주택용 "+(rates.electric==="high"?"고압":"저압")+" 가정 · 오늘은 누진 증가분":key==="heat"?(rates.heatCustom?"입력 단가":"119,845원/표시값 1단위 가정")+" · HA 난방 단위 미확인":key==="hotwater"?(rates.hotwaterCustom?"입력 단가":"10월 명세서 기재 단가 6,793원/m³"):key==="water"?(rates.waterCustom?"입력 단가":"10월 세대 평균 부과단가 약 1,249원/m³"):"입력한 단가 기준"} · 월말은 완료된 일평균 기준</small>
             <div class="dd-energy-chart" role="img" aria-label=${name+" "+(period==="day"?"일별":"월별")+" 사용량 "+slots.map((x,i)=>x.label+": "+(values[i]===null?"기록 없음":values[i])).join(", ")}>
               <div class="dd-energy-axis"><span>${this._energyFormat(max,dec)}</span><span>${this._energyFormat(max/2,dec)}</span><span>0</span></div>
               <div class="dd-energy-bars">${slots.map((x,i)=>{const v=values[i];return tag`<div class="dd-energy-bar-slot" title=${x.label+" · "+(v===null?"기록 없음":this._energyFormat(v,dec)+" "+unit)}><div class="dd-energy-bar-track"><span class=${v===null?"missing":""} style=${"height:"+(v===null?0:Math.max(1,100*Math.max(0,v)/max))+"%"}></span></div><small>${period==="month"||i===0||i===slots.length-1||(i+1)%5===0?x.label:""}</small></div>`;})}</div>
