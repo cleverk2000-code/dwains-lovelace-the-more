@@ -243,7 +243,93 @@ function getDwainsHass() {
     }
 
 	    
-    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&this.data?.some(item=>item.area.area_id===id))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
+
+    /* DD_MORE_ENERGY_V1 */
+    _energyDefs(){return [
+      ["electric","전기","mdi:lightning-bolt","#eac647","kWh","W",1],
+      ["gas","가스","mdi:fire","#ef9047","m³","m³/h",1],
+      ["heat","난방","mdi:thermometer","#ef6262","m³","m³/h",2],
+      ["hotwater","온수","mdi:water-thermometer-outline","#efa050","m³","m³/h",1],
+      ["water","수도","mdi:water-outline","#68a5ed","m³","m³/h",1]
+    ];}
+    _energyDate(){const t=new Date(Date.now()+9*3600000);return {y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate()};}
+    _energyStart(y,m,d=1){return new Date(Date.UTC(y,m,d)-9*3600000).toISOString();}
+    _energyId(key,suffix="total"){return "sensor.bestin_energy_"+key+"_"+suffix;}
+    _energySync(){
+      if(!this.isConnected||!this._hass?.callWS||!this.data?.length)return;
+      const selected=window.location.hash.slice(1)==="dd-energy";
+      if(!selected&&window.location.hash)return;
+      const now=Date.now(),date=this._energyDate(),conn=this._hass.connection;
+      if(this._energyConn!==conn){this._energyConn=conn;this._energyCache={};}
+      const cache=this._energyCache??={};
+      const mode=selected&&this._energyPeriod==="month"?"month":"day";
+      for(const period of new Set(["day",mode])){
+        const start=period==="day"?this._energyStart(date.y,date.m):this._energyStart(date.y,date.m-11);
+        const old=cache[period];
+        if(old?.start===start&&(old.pending||now-old.at<300000))continue;
+        const item={start,at:now,pending:true,rows:old?.start===start?old.rows:null};
+        cache[period]=item;
+        const ids=this._energyDefs().map(d=>this._energyId(d[0]));
+        Promise.resolve().then(()=>this._hass.callWS({type:"recorder/statistics_during_period",start_time:start,end_time:new Date(now).toISOString(),statistic_ids:ids,period,types:["change"]})).then(rows=>{
+          if(this._energyCache!==cache||cache[period]!==item)return;
+          item.rows=rows;item.pending=false;item.error=false;
+          if(this.isConnected)this.requestUpdate();
+        }).catch(()=>{
+          if(this._energyCache!==cache||cache[period]!==item)return;
+          item.pending=false;item.error=true;if(this.isConnected)this.requestUpdate();
+        });
+      }
+    }
+    _energyRows(key,period="day"){return this._energyCache?.[period]?.rows?.[this._energyId(key)]||[];}
+    _energyNum(v){return v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;}
+    _energyFormat(v,dec){return v===null||v===undefined?"—":Number(v).toFixed(dec);}
+    _energySummary(key){
+      const rows=this._energyRows(key),date=this._energyDate(),today=Date.parse(this._energyStart(date.y,date.m,date.d));
+      const valid=rows.filter(r=>this._energyNum(r.change)!==null);
+      const day=valid.find(r=>Number(r.start)===today);
+      return {day:day?Number(day.change):null,month:valid.length?valid.reduce((n,r)=>n+Number(r.change),0):null};
+    }
+    _energyOpen(){window.location.hash="dd-energy";this.selectedArea="dd-energy";window.scrollTo(0,0);this._energySync();this.requestUpdate();}
+    _energyKey(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();this._energyOpen();}}
+    _energySetPeriod(period){this._energyPeriod=period;this._energySync();this.requestUpdate();}
+    _renderEnergyCard(tag){
+      if(this.areaEditMode)return "";
+      const active=window.location.hash.slice(1)==="dd-energy";
+      return tag`<div class="dd-energy-wrapper" data-energy-card><div class="flex justify-between h-44 p-3 area-button dd-more-room-card dd-energy-room ${active?"dd-more-current":""}" data-area-id="dd-energy" role="button" tabindex="0" aria-label="에너지 사용량 상세" @click=${this._energyOpen} @keydown=${this._energyKey}>
+        <div class="dd-energy-mini-head"><ha-icon icon="mdi:lightning-bolt"></ha-icon><h3>에너지</h3><ha-icon class="dd-energy-chevron" icon="mdi:chevron-right"></ha-icon></div>
+        <div class="dd-energy-mini-table"><span></span><span></span><span>오늘</span><span>이번 달</span>
+        ${this._energyDefs().map(d=>{const [key,name,icon,color,unit,rt,dec]=d;const s=this._energySummary(key);return tag`<ha-icon .icon=${icon} style=${"color:"+color}></ha-icon><b>${name}</b><span>${this._energyFormat(s.day,dec)}</span><span>${this._energyFormat(s.month,dec)}</span>`;})}</div>
+        <small class="dd-energy-mini-note">전기 kWh · 그 외 m³</small>
+      </div></div>`;
+    }
+    _renderEnergyNav(tag){return tag`<button type="button" data-area-id="dd-energy" aria-current=${window.location.hash.slice(1)==="dd-energy"?"true":"false"} @click=${this._energyOpen} title="에너지"><ha-icon icon="mdi:lightning-bolt"></ha-icon><span>에너지</span></button>`;}
+    _renderEnergyDetail(tag){
+      if(window.location.hash.slice(1)!=="dd-energy")return "";
+      const period=this._energyPeriod==="month"?"month":"day",cache=this._energyCache?.[period],date=this._energyDate();
+      const slots=period==="day"?Array.from({length:date.d},(_,i)=>({start:Date.parse(this._energyStart(date.y,date.m,i+1)),label:String(i+1)})):Array.from({length:12},(_,i)=>{const x=new Date(Date.UTC(date.y,date.m-11+i,1));return {start:Date.parse(this._energyStart(x.getUTCFullYear(),x.getUTCMonth())),label:(x.getUTCMonth()+1)+"월"};});
+      return tag`<div class="dd-area-view w-full mb-12 block dd-energy-detail" id="dd-energy">
+        <div class="dd-area-view-header dd-detail-view-header"><div class="dd-area-view-title dd-detail-view-title"><h2 class="font-semibold text-lg"><ha-icon icon="mdi:lightning-bolt"></ha-icon> 에너지 사용량</h2><span class="text-gray">BESTIN · 시간별 장기 통계 기준</span></div></div>
+        <div class="dd-energy-tabs"><button type="button" aria-pressed=${period==="day"} @click=${()=>this._energySetPeriod("day")}>일별</button><button type="button" aria-pressed=${period==="month"} @click=${()=>this._energySetPeriod("month")}>월별</button></div>
+        ${cache?.error?tag`<div class="dd-energy-message">통계 조회 실패 · 기존 자료가 있으면 표시합니다.</div>`:!cache?.rows?tag`<div class="dd-energy-message">통계 불러오는 중…</div>`:""}
+        <div class="dd-energy-detail-grid">${this._energyDefs().map(d=>{
+          const [key,name,icon,color,unit,rt,dec]=d,s=this._energySummary(key),current=this._energyNum(this._hass?.states?.[this._energyId(key,"realtime")]?.state);
+          const map=new Map(this._energyRows(key,period).map(r=>[Number(r.start),this._energyNum(r.change)]));
+          const values=slots.map(x=>map.get(x.start)??null);
+          const max=Math.max(.001,...values.filter(x=>x!==null&&x>=0));
+          return tag`<ha-card class="dd-energy-graph" style=${"--energy-color:"+color}>
+            <div class="dd-energy-graph-head"><ha-icon .icon=${icon}></ha-icon><h3>${name}</h3><small>현재 ${current===null?"—":current+" "+rt}</small></div>
+            <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong></div><div><small>이번 달 사용량</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong></div></div>
+            <div class="dd-energy-chart" role="img" aria-label=${name+" "+(period==="day"?"일별":"월별")+" 사용량 "+slots.map((x,i)=>x.label+": "+(values[i]===null?"기록 없음":values[i])).join(", ")}>
+              <div class="dd-energy-axis"><span>${this._energyFormat(max,dec)}</span><span>${this._energyFormat(max/2,dec)}</span><span>0</span></div>
+              <div class="dd-energy-bars">${slots.map((x,i)=>{const v=values[i];return tag`<div class="dd-energy-bar-slot" title=${x.label+" · "+(v===null?"기록 없음":this._energyFormat(v,dec)+" "+unit)}><div class="dd-energy-bar-track"><span class=${v===null?"missing":""} style=${"height:"+(v===null?0:Math.max(1,100*Math.max(0,v)/max))+"%"}></span></div><small>${period==="month"||i===0||i===slots.length-1||(i+1)%5===0?x.label:""}</small></div>`;})}</div>
+            </div>
+            ${period==="month"&&key==="water"&&values.some(v=>v!==null&&v>100)?tag`<small class="dd-energy-warning">비정상적으로 높은 과거 수도 통계 포함 · 검침값 확인 필요</small>`:""}
+            ${values.every(v=>v===null)?tag`<small>저장된 통계 없음</small>`:""}
+          </ha-card>`;
+        })}</div></div>`;
+    }
+
+    _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&(id==="dd-energy"||this.data?.some(item=>item.area.area_id===id)))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
     _moreDisconnect() { if(this._moreRoute)window.removeEventListener("hashchange",this._moreRoute);this._moreRoute=undefined; this._moreSensorFitDisconnect(); this._moreMotionClear(); this._moreForecastStop(); }
 
   _moreFitSensors(){
@@ -431,7 +517,7 @@ async connectedCallback(){
 	      );
 	    }
 
-	    updated(){ this._moreForecastSync();this._moreResetDetailScroll();this._moreQueueSensorFit();
+	    updated(){ this._moreForecastSync();this._energySync();this._moreResetDetailScroll();this._moreQueueSensorFit();
 	      this._scheduleIconRepoke();
 	      this._layoutMasonry();
           this._syncRoomSortables();
@@ -1820,7 +1906,7 @@ async connectedCallback(){
       if(!this.areaDisplayGrouped){
         return html`
           <div class="grid grid-cols-2 dd-overview-grid md-grid-cols-3 ${this.configuration['homepage_header']['v2_mode'] ? "lg-grid-cols-4 xl-grid-cols-5" : ""} gap-4 sortable">
-            ${data.map((i) => this._renderAreaButton(i))}
+            ${data.map((i) => this._renderAreaButton(i))}${this._renderEnergyCard(html)}
           </div>`;
       } else {
         //Sort by floor
@@ -1852,7 +1938,7 @@ async connectedCallback(){
             <div class="mb-5">
               <h3 class="font-semibold capitalize text-gray">${key.replace(/_/g, " ")}</h3>
               <div class="grid grid-cols-2 dd-overview-grid md-grid-cols-3 ${this.configuration['homepage_header']['v2_mode'] ? "lg-grid-cols-4 xl-grid-cols-5" : ""} gap-4 sortable">
-              ${Object.entries(group[key]).map(([k,v]) => html`${this._renderAreaButton(v)}`)}
+              ${Object.entries(group[key]).map(([k,v]) => html`${this._renderAreaButton(v)}`)}${key===Object.keys(group).at(-1)?this._renderEnergyCard(html):""}
               </div>
             </div>
           `
@@ -2975,7 +3061,7 @@ async connectedCallback(){
 
         return html`
             <div class="dd-homepage-horizontal-scroll dd-dashboard-style-refresh">
-            <div class="dd-homepage-columns flex flex-wrap ${window.location.hash && this.data.some(item => item.area.area_id === window.location.hash.slice(1)) ? "dd-more-selected" : ""}">
+            <div class="dd-homepage-columns flex flex-wrap ${window.location.hash && (window.location.hash.slice(1)==="dd-energy"||this.data.some(item => item.area.area_id === window.location.hash.slice(1))) ? "dd-more-selected" : ""}">
               <div class="dd-more-overview w-full ${this.configuration['homepage_header']['v2_mode'] ? "" : "lg-w-1-2 xl-w-1-3"} ${window.location.hash ? (this.configuration['homepage_header']['v2_mode'] ? "hidden" : "hidden lg-block") : ""} p-4">
                 <div class="dd-more-home-summary"><div class="dd-more-alarm-row">
                   <div>
@@ -3086,7 +3172,7 @@ async connectedCallback(){
                 </div>
               </div>
               <div class="dd-more-detail w-full ${this.configuration['homepage_header']['v2_mode'] ? "" : "lg-w-1-2 xl-w-2-3"} ${!window.location.hash ? (this.configuration['homepage_header']['v2_mode'] ? "hidden" : "hidden lg-block") : ""} p-4">
-                <nav class="dd-more-portrait-nav" aria-label="방 선택">${this.data.map(item => html`<button type="button" data-area-id=${item.area.area_id} aria-current=${window.location.hash.slice(1)===item.area.area_id?"true":"false"} @click=${this._handleAreaClick} title=${item.area.name}><ha-icon .hass=${this._hass} .icon=${this.configuration.areas?.[item.area.area_id]?.icon || item.area.icon || "mdi:texture-box"}></ha-icon><span>${item.area.name}</span></button>`)}</nav>${this.data.map((i) => this._renderAreaView(i))}
+                <nav class="dd-more-portrait-nav" aria-label="방 선택">${this.data.map(item => html`<button type="button" data-area-id=${item.area.area_id} aria-current=${window.location.hash.slice(1)===item.area.area_id?"true":"false"} @click=${this._handleAreaClick} title=${item.area.name}><ha-icon .hass=${this._hass} .icon=${this.configuration.areas?.[item.area.area_id]?.icon || item.area.icon || "mdi:texture-box"}></ha-icon><span>${item.area.name}</span></button>`)}${this._renderEnergyNav(html)}</nav>${this.data.map((i) => this._renderAreaView(i))}${this._renderEnergyDetail(html)}
               </div>
             </div>
             </div>
@@ -3290,6 +3376,47 @@ async connectedCallback(){
  .dd-more-motion-layer { position: fixed !important; inset: 0 !important; z-index: 15; pointer-events: none !important; overflow: hidden !important; background: transparent !important; }
  .dd-more-motion-layer .dd-more-motion-ghost { position: absolute !important; transform-origin: top left !important; pointer-events: none !important; transition: none !important; will-change: transform,opacity; }
 }
+
+/* DD_MORE_ENERGY_V1 */
+.dd-energy-wrapper{display:flex;min-width:0;min-height:0;align-self:stretch}
+.dd-dashboard-style-refresh .area-button.dd-energy-room{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.25rem;width:100%;flex:1;min-width:0;box-sizing:border-box;cursor:pointer}
+.dd-energy-mini-head{display:flex;align-items:center;gap:.3rem;min-width:0}
+.dd-energy-mini-head>ha-icon{color:var(--primary-color);--mdc-icon-size:1.35rem;flex:none}
+.dd-energy-mini-head h3{font-size:1rem!important;line-height:1.15;margin:0!important;white-space:nowrap}
+.dd-energy-mini-head .dd-energy-chevron{margin-left:auto;color:var(--secondary-text-color);--mdc-icon-size:1rem}
+.dd-energy-mini-table{display:grid;grid-template-columns: .9rem minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.35fr);align-items:center;gap:.19rem .17rem;font-size:clamp(.6rem,2.65vw,.86rem);line-height:1.2;font-variant-numeric:tabular-nums;min-width:0}
+.dd-energy-mini-table>span{text-align:right;white-space:nowrap}
+.dd-energy-mini-table>span:nth-child(-n+4){font-size:.72em;color:var(--secondary-text-color)}
+.dd-energy-mini-table>b{font-size:.88em;white-space:nowrap;font-weight:600}
+.dd-energy-mini-table>ha-icon{--mdc-icon-size:.85rem;width:.85rem;height:.85rem}
+.dd-energy-mini-note{color:var(--secondary-text-color);font-size:.58rem;text-align:right;margin-top:auto;white-space:nowrap}
+.dd-energy-detail{min-width:0;box-sizing:border-box}
+.dd-energy-detail .dd-area-view-title h2 ha-icon{color:var(--primary-color)}
+.dd-energy-tabs{display:flex;gap:.3rem;padding:.25rem;margin:.6rem 0;background:var(--ha-card-background,var(--card-background-color));border-radius:12px}
+.dd-energy-tabs button{flex:1;background:transparent;color:var(--secondary-text-color);font:inherit;border:0;border-radius:9px;min-height:2.25rem;cursor:pointer}
+.dd-energy-tabs button[aria-pressed="true"]{background:var(--primary-color);color:var(--text-primary-color,#fff);font-weight:600}
+.dd-energy-detail-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}
+.dd-energy-graph{display:grid;gap:.55rem;padding:.8rem;min-width:0;box-sizing:border-box;border-radius:var(--dd-subtle-radius,16px)}
+.dd-energy-graph-head{display:flex;gap:.4rem;align-items:center;min-width:0}
+.dd-energy-graph-head h3{font-size:1.05rem;margin:0}
+.dd-energy-graph-head ha-icon{color:var(--energy-color)}
+.dd-energy-graph-head small{margin-left:auto;white-space:nowrap}
+.dd-energy-graph small,.dd-energy-message{color:var(--secondary-text-color);font-size:.72rem}
+.dd-energy-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.dd-energy-totals>div{display:grid;gap:.15rem}
+.dd-energy-totals strong{font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--primary-text-color)}
+.dd-energy-totals>div:first-child strong{color:var(--energy-color)}
+.dd-energy-chart{display:flex;gap:.3rem;min-width:0;height:6.4rem}
+.dd-energy-axis{display:flex;flex-direction:column;justify-content:space-between;padding-bottom:1rem;align-items:flex-end;font-size:.58rem;color:var(--secondary-text-color);min-width:1.7rem}
+.dd-energy-bars{display:flex;flex:1;min-width:0;gap:2px;background:repeating-linear-gradient(to top,transparent 0,transparent calc(50% - 1px),var(--divider-color) calc(50% - 1px),var(--divider-color) 50%)}
+.dd-energy-bar-slot{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:flex-end;align-items:center}
+.dd-energy-bar-track{width:100%;height:calc(100% - .9rem);display:flex;align-items:flex-end;justify-content:center}
+.dd-energy-bar-track span{display:block;width:78%;max-width:1.5rem;background:var(--energy-color);border-radius:3px 3px 0 0;opacity:.85}
+.dd-energy-bar-track span.missing{background:transparent}
+.dd-energy-bar-slot small{height:.9rem;font-size:.53rem;white-space:nowrap}
+.dd-energy-graph .dd-energy-warning{color:#eac647}
+@media (orientation:landscape) and (min-width:480px){.dd-dashboard-style-refresh .dd-more-selected .area-button.dd-energy-room{display:flex!important;gap:.15rem}.dd-more-selected .dd-energy-mini-table{font-size:.68rem}.dd-more-selected .dd-energy-mini-note{font-size:.53rem}.dd-energy-detail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}}
+
 /* DD_MORE_INDEPENDENT_SCROLL_V1 */
 @media (orientation: landscape) and (min-width: 480px) {
   .dd-homepage-horizontal-scroll:has(> .dd-homepage-columns.dd-more-selected) {
