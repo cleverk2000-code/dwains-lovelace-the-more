@@ -81,8 +81,8 @@ const updatePath=path.join(dst,'update.py');
 fs.writeFileSync(updatePath, 'from homeassistant.components.update import UpdateEntity\nfrom .const import VERSION\n\nasync def async_setup_entry(hass, config_entry, async_add_entities):\n    async_add_entities([DwainsMoreUpdate()])\n\nclass DwainsMoreUpdate(UpdateEntity):\n    _attr_name = "Dwains More Version"\n    _attr_unique_id = "dwains-more-version"\n    _attr_installed_version = VERSION\n    _attr_latest_version = VERSION\n    _attr_release_url = "https://github.com/cleverk2000-code/dwains-lovelace-the-more"\n    _attr_should_poll = False\n');
 const loader=path.join(dst,'js/dwains-dashboard-loader.js');
 let l=fs.readFileSync(loader,'utf8');
-l=l.replace('  load();\n  window.addEventListener("location-changed", load);\n  window.addEventListener("popstate", load);', '  let wasMore = isDwainsRoute();\n  const routeChanged = () => { const now = isDwainsRoute(); if (now !== wasMore) { wasMore = now; window.location.reload(); return; } load(); };\n  load();\n  window.addEventListener("location-changed", routeChanged);\n  window.addEventListener("popstate", routeChanged);');
-if(!l.includes('let wasMore'))throw Error('loader hook missing');
+// Preserve HA SPA navigation across dashboard boundaries; refresh only on actual asset changes.
+if(l.includes('let wasMore')||!l.includes('window.addEventListener("location-changed", load)'))throw Error('Unexpected navigation loader');
 fs.writeFileSync(loader,l);
 // More-only bottom navigation. Preserve original DD3 viewport tests and behavior.
 function edit(relative,fn){const p=path.join(dst,relative);const before=fs.readFileSync(p,'utf8');const after=fn(before);if(before===after)throw Error('No patch applied: '+relative);fs.writeFileSync(p,after);}

@@ -56,9 +56,7 @@
     });
   };
 
-  let wasMore = isDwainsRoute();
-  const routeChanged = () => { const now = isDwainsRoute(); if (now !== wasMore) { wasMore = now; window.location.reload(); return; } load(); };
   load();
-  window.addEventListener("location-changed", routeChanged);
-  window.addEventListener("popstate", routeChanged);
+  window.addEventListener("location-changed", load);
+  window.addEventListener("popstate", load);
 })();
