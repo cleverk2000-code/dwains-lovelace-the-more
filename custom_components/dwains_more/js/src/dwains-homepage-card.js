@@ -244,6 +244,43 @@ function getDwainsHass() {
 
 	    
 
+    /* DD_MORE_CO2_24H_V1 */
+    _co2Sensor(){
+      const states=this._hass?.states||{};
+      const candidates=Object.values(states).filter(s=>s.entity_id.startsWith("sensor.")&&(s.attributes?.device_class==="carbon_dioxide"||(/(?:co2|carbon_dioxide|isanhwatanso|이산화탄소)/i.test(s.entity_id+" "+(s.attributes?.friendly_name||""))&&String(s.attributes?.unit_of_measurement).toLowerCase()==="ppm")));
+      const kitchen=candidates.filter(s=>/(?:jubang|kitchen|주방)/i.test(s.entity_id+" "+(s.attributes?.friendly_name||"")));
+      return kitchen.length===1?kitchen[0]:candidates.length===1?candidates[0]:null;
+    }
+    _co2Value(){const v=this._energyNum(this._co2Sensor()?.state);return v!==null&&v>=0?v:null;}
+    _co2Text(v){return v===null||v===undefined?"—":Math.round(v).toLocaleString("ko-KR");}
+    _co2Color(v){return v===null?"var(--secondary-text-color)":v>=1500?"#ef6262":v>=1000?"#eac647":"#55ba70";}
+    _co2Sync(){
+      if(!this.isConnected||window.location.hash.slice(1)!=="dd-energy"||!this._hass?.callWS)return;
+      const s=this._co2Sensor();if(!s)return;
+      const now=Date.now(),conn=this._hass.connection,old=this._co2Cache;
+      if(old?.id===s.entity_id&&old.conn===conn&&(old.pending||now-old.at<300000))return;
+      const c={id:s.entity_id,conn,at:now,start:now-86400000,pending:true,rows:old?.id===s.entity_id&&old.conn===conn?old.rows:null};this._co2Cache=c;
+      const start=new Date(c.start).toISOString(),end=new Date(now).toISOString();
+      const clean=rows=>rows.filter(r=>Number.isFinite(r.t)&&r.t>=c.start-300000&&r.t<=now&&r.v!==null&&r.v>=0).sort((a,b)=>a.t-b.t);
+      Promise.resolve().then(async()=>{
+        let rows=[];try{const data=await this._hass.callWS({type:"recorder/statistics_during_period",start_time:start,end_time:end,statistic_ids:[c.id],period:"5minute",types:["mean"]});rows=clean((data?.[c.id]||[]).map(r=>({t:Number(r.start),v:this._energyNum(r.mean)})));}catch{}
+        if(rows.length<2){const h=await this._hass.callApi("GET","history/period/"+encodeURIComponent(start)+"?filter_entity_id="+encodeURIComponent(c.id)+"&end_time="+encodeURIComponent(end)+"&minimal_response&no_attributes");rows=clean((h?.[0]||[]).map(r=>({t:Date.parse(r.last_changed||r.last_updated),v:this._energyNum(r.state)})));}
+        return rows;
+      }).then(rows=>{if(this._co2Cache!==c)return;c.rows=rows;c.pending=false;c.error=false;if(this.isConnected)this.requestUpdate();}).catch(()=>{if(this._co2Cache!==c)return;c.pending=false;c.error=true;if(this.isConnected)this.requestUpdate();});
+    }
+    _renderCo2Detail(tag){
+      const value=this._co2Value(),sensor=this._co2Sensor(),c=this._co2Cache,rows=(c?.id===sensor?.entity_id?c?.rows:null)||[];
+      const end=c?.at||Date.now(),start=end-86400000,values=rows.map(r=>r.v);
+      const lo=values.length?Math.min(...values):null,hi=values.length?Math.max(...values):null,avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+      const min=Math.max(0,Math.floor(Math.min(400,lo??400)/200)*200),max=Math.max(1200,Math.ceil(Math.max(hi??0,value??0,1000)/200)*200);
+      const x=t=>Math.max(46,Math.min(354,46+(t-start)/86400000*308)),y=v=>8+128*(max-v)/(max-min);
+      const path=rows.map((r,i)=>(i===0||r.t-rows[i-1].t>1200000?"M":"L")+x(r.t).toFixed(2)+" "+y(r.v).toFixed(2)).join(" ");
+      const times=Array.from({length:5},(_,i)=>new Date(start+i*21600000).toLocaleTimeString("ko-KR",{timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit",hour12:false}));
+      const ticks=Array.from({length:5},(_,i)=>max-(max-min)*i/4);
+      return tag`<ha-card class="dd-co2-detail"><div class="dd-co2-head"><ha-icon icon="mdi:molecule-co2"></ha-icon><div><h3>CO₂ (이산화탄소)</h3><small>최근 24시간 · ppm</small></div><div class="dd-co2-current"><strong style=${"color:"+this._co2Color(value)}>${this._co2Text(value)}</strong> <small>ppm</small><small class="dd-co2-status" style=${"color:"+this._co2Color(value)}>${value===null?"측정값 없음":value>=1000?"환기 필요":"양호"}</small></div></div>
+      ${rows.length>=2?tag`<div class="dd-co2-chart"><svg viewBox="0 0 360 158" role="img" aria-label="최근 24시간 이산화탄소 농도 그래프">${ticks.map(v=>tag`<svg x="0" y=${y(v)-7} width="360" height="14"><line x1="46" y1="7" x2="354" y2="7" stroke="currentColor" opacity=".16"/><text x="40" y="10" text-anchor="end" fill="currentColor" font-size="10">${Math.round(v).toLocaleString("ko-KR")}</text></svg>`)}<path d=${path} fill="none" stroke="var(--primary-color)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${times.map((t,i)=>tag`<svg x=${46+i*77-18} y="140" width="36" height="16"><text x="18" y="12" text-anchor="middle" fill="currentColor" font-size="10">${t}</text></svg>`)}</svg></div>`:tag`<div class="dd-energy-message">${!sensor?"CO₂ 센서를 찾을 수 없습니다.":c?.pending||!c?"기록 불러오는 중…":c.error?"기록 조회 실패":"최근 24시간 기록 부족"}</div>`}
+      <div class="dd-co2-stats">${[["24시간 평균",avg],["최저",lo],["최고",hi]].map(([label,v])=>tag`<div><small>${label}</small><strong>${this._co2Text(v)} <small>ppm</small></strong></div>`)}</div></ha-card>`;
+    }
     /* DD_MORE_ENERGY_V1 */
     _energyDefs(){return [
       ["electric","전기","mdi:lightning-bolt","#eac647","kWh","W",1],
@@ -257,6 +294,7 @@ function getDwainsHass() {
     _energySync(){
       if(!this.isConnected||!this._hass?.callWS||!this.data?.length)return;
       const selected=window.location.hash.slice(1)==="dd-energy";
+      if(selected)this._co2Sync();
       if(!selected&&window.location.hash)return;
       const now=Date.now(),date=this._energyDate(),conn=this._hass.connection;
       if(this._energyConn!==conn){this._energyConn=conn;this._energyCache={};}
@@ -347,7 +385,7 @@ function getDwainsHass() {
       if(this.areaEditMode)return "";
       const active=window.location.hash.slice(1)==="dd-energy";
       return tag`<div class="dd-energy-wrapper" data-energy-card><div class="flex justify-between h-44 p-3 area-button dd-more-room-card dd-energy-room ${active?"dd-more-current":""}" data-area-id="dd-energy" role="button" tabindex="0" aria-label="에너지 사용량 상세" @click=${this._energyOpen} @keydown=${this._energyKey}>
-        <div class="dd-energy-mini-head"><ha-icon icon="mdi:lightning-bolt"></ha-icon><h3>에너지</h3><ha-icon class="dd-energy-chevron" icon="mdi:chevron-right"></ha-icon></div>
+        <div class="dd-energy-mini-head"><ha-icon icon="mdi:molecule-co2"></ha-icon><h3 class="dd-co2-mini">CO₂ <span style=${"color:"+this._co2Color(this._co2Value())}>${this._co2Text(this._co2Value())}</span> <small>ppm</small></h3><ha-icon class="dd-energy-chevron" icon="mdi:chevron-right"></ha-icon></div>
         <div class="dd-energy-mini-table"><span></span><span></span><span>오늘</span><span>이번 달</span>
         ${this._energyDefs().map(d=>{const [key,name,icon,color,unit,rt,dec]=d;const s=this._energySummary(key);return tag`<ha-icon .icon=${icon} style=${"color:"+color}></ha-icon><b>${name}</b><span>${this._energyFormat(s.day,dec)}</span><span>${this._energyFormat(s.month,dec)}</span>`;})}</div>
         <small class="dd-energy-mini-note">전기 kWh · 그 외 m³</small>
@@ -359,6 +397,7 @@ function getDwainsHass() {
       const period=this._energyPeriod==="month"?"month":"day",cache=this._energyCache?.[period],date=this._energyDate();
       const slots=period==="day"?Array.from({length:date.d},(_,i)=>({start:Date.parse(this._energyStart(date.y,date.m,i+1)),label:String(i+1)})):Array.from({length:12},(_,i)=>{const x=new Date(Date.UTC(date.y,date.m-11+i,1));return {start:Date.parse(this._energyStart(x.getUTCFullYear(),x.getUTCMonth())),label:(x.getUTCMonth()+1)+"월"};});
       return tag`<div class="dd-area-view w-full mb-12 block dd-energy-detail" id="dd-energy">
+        ${this._renderCo2Detail(tag)}
         <div class="dd-area-view-header dd-detail-view-header"><div class="dd-area-view-title dd-detail-view-title"><h2 class="font-semibold text-lg"><ha-icon icon="mdi:lightning-bolt"></ha-icon> 에너지 사용량</h2><span class="text-gray">BESTIN · 시간별 장기 통계 기준</span></div></div>
         <div class="dd-energy-tabs"><button type="button" aria-pressed=${period==="day"} @click=${()=>this._energySetPeriod("day")}>일별</button><button type="button" aria-pressed=${period==="month"} @click=${()=>this._energySetPeriod("month")}>월별</button></div>
         ${this._renderEnergyRates(tag)}
@@ -3435,6 +3474,25 @@ async connectedCallback(){
 /* DD_MORE_ENERGY_V1 */
 .dd-energy-wrapper{display:flex;min-width:0;min-height:0;align-self:stretch}
 .dd-dashboard-style-refresh .area-button.dd-energy-room{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.25rem;width:100%;flex:1;min-width:0;box-sizing:border-box;cursor:pointer}
+
+.dd-co2-mini{font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dd-energy-mini-head h3.dd-co2-mini{font-size:clamp(.72rem,3.5vw,1rem)!important}
+.dd-co2-mini small{font-size:.73em;font-weight:500;color:var(--secondary-text-color)}
+.dd-co2-detail{padding:1rem;margin:0 0 .8rem;border-radius:var(--ha-card-border-radius,16px);box-sizing:border-box;min-width:0}
+.dd-co2-head{display:flex;align-items:flex-start;gap:.55rem;flex-wrap:wrap}
+.dd-co2-head>ha-icon{color:var(--primary-color);--mdc-icon-size:1.8rem;flex:none}
+.dd-co2-head h3{font-size:1.05rem;margin:0;font-weight:700}
+.dd-co2-head small,.dd-co2-stats small{color:var(--secondary-text-color);font-size:.76rem}
+.dd-co2-current{margin-left:auto;text-align:right;white-space:nowrap}
+.dd-co2-current strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.dd-co2-status{display:block;font-weight:600}
+.dd-co2-chart{margin:.7rem 0 .3rem;color:var(--secondary-text-color)}
+.dd-co2-chart>svg{display:block;width:100%;height:auto;overflow:visible}
+.dd-co2-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;text-align:center}
+.dd-co2-stats>div{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.dd-co2-stats>div+div{border-left:1px solid var(--divider-color)}
+.dd-co2-stats strong{font-size:clamp(.7rem,3.5vw,1rem);white-space:nowrap;font-variant-numeric:tabular-nums}
+
 .dd-energy-mini-head{display:flex;align-items:center;gap:.3rem;min-width:0}
 .dd-energy-mini-head>ha-icon{color:var(--primary-color);--mdc-icon-size:1.35rem;flex:none}
 .dd-energy-mini-head h3{font-size:1rem!important;line-height:1.15;margin:0!important;white-space:nowrap}
