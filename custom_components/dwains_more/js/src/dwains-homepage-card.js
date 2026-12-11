@@ -398,6 +398,7 @@ function getDwainsHass() {
       const slots=period==="day"?Array.from({length:date.d},(_,i)=>({start:Date.parse(this._energyStart(date.y,date.m,i+1)),label:String(i+1)})):Array.from({length:12},(_,i)=>{const x=new Date(Date.UTC(date.y,date.m-11+i,1));return {start:Date.parse(this._energyStart(x.getUTCFullYear(),x.getUTCMonth())),label:(x.getUTCMonth()+1)+"월"};});
       return tag`<div class="dd-area-view w-full mb-12 block dd-energy-detail" id="dd-energy">
         ${this._renderCo2Detail(tag)}
+        <section class="dd-energy-section" aria-label="에너지 사용량">
         <div class="dd-area-view-header dd-detail-view-header"><div class="dd-area-view-title dd-detail-view-title"><h2 class="font-semibold text-lg"><ha-icon icon="mdi:lightning-bolt"></ha-icon> 에너지 사용량</h2><span class="text-gray">BESTIN · 시간별 장기 통계 기준</span></div></div>
         <div class="dd-energy-tabs"><button type="button" aria-pressed=${period==="day"} @click=${()=>this._energySetPeriod("day")}>일별</button><button type="button" aria-pressed=${period==="month"} @click=${()=>this._energySetPeriod("month")}>월별</button></div>
         ${this._renderEnergyRates(tag)}
@@ -420,7 +421,7 @@ function getDwainsHass() {
             ${period==="month"&&key==="water"&&values.some(v=>v!==null&&v>100)?tag`<small class="dd-energy-warning">비정상적으로 높은 과거 수도 통계 포함 · 검침값 확인 필요</small>`:""}
             ${values.every(v=>v===null)?tag`<small>저장된 통계 없음</small>`:""}
           </ha-card>`;
-        })}</div></div>`;
+        })}</div></section></div>`;
     }
 
     _moreConnect() { if(this._moreRoute)return; this._moreRoute=()=>{if(!this.isConnected)return;const id=window.location.hash.slice(1);if(id&&(id==="dd-energy"||this.data?.some(item=>item.area.area_id===id)))this.selectedArea=id;this.requestUpdate();}; window.addEventListener("hashchange",this._moreRoute); this._moreSensorFitConnect(); }
@@ -3504,6 +3505,15 @@ async connectedCallback(){
 .dd-energy-mini-table>ha-icon{--mdc-icon-size:.85rem;width:.85rem;height:.85rem}
 .dd-energy-mini-note{color:var(--secondary-text-color);font-size:.58rem;text-align:right;margin-top:auto;white-space:nowrap}
 .dd-energy-detail{min-width:0;box-sizing:border-box}
+/* DD_MORE_ENERGY_SECTION_V1 */
+.dd-energy-section{min-width:0;box-sizing:border-box;background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,16px);padding:.65rem;border:1px solid var(--divider-color,rgba(128,128,128,.22));border-top:3px solid var(--primary-color);display:flex;flex-direction:column;gap:.45rem}
+.dd-energy-section>.dd-area-view-header{margin:0!important;padding:.55rem .45rem .35rem!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+.dd-energy-section .dd-detail-view-title>span{font-size:.82rem;opacity:.85}
+.dd-energy-section>.dd-energy-tabs{margin:0!important;background:var(--secondary-background-color,rgba(128,128,128,.10));border-radius:10px}
+.dd-energy-section>.dd-energy-rate-settings{margin:0!important;background:transparent!important;border-bottom:1px solid var(--divider-color);border-radius:0!important}
+.dd-energy-section .dd-energy-detail-grid{gap:.45rem}
+.dd-energy-section .dd-energy-graph{background:var(--secondary-background-color,var(--card-background-color));border:1px solid var(--divider-color,rgba(128,128,128,.2));box-shadow:none!important}
+
 .dd-energy-detail .dd-area-view-title h2 ha-icon{color:var(--primary-color)}
 .dd-energy-tabs{display:flex;gap:.3rem;padding:.25rem;margin:.6rem 0;background:var(--ha-card-background,var(--card-background-color));border-radius:12px}
 .dd-energy-tabs button{flex:1;background:transparent;color:var(--secondary-text-color);font:inherit;border:0;border-radius:9px;min-height:2.25rem;cursor:pointer}
