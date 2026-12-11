@@ -5858,7 +5858,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
 .dd-co2-mini{font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dd-energy-mini-head h3.dd-co2-mini{font-size:clamp(.72rem,3.5vw,1rem)!important}
 .dd-co2-mini small{font-size:.73em;font-weight:500;color:var(--secondary-text-color)}
-.dd-co2-detail{padding:1rem;margin:0 0 .8rem;border-radius:var(--ha-card-border-radius,16px);box-sizing:border-box;min-width:0}
+.dd-co2-detail{padding:1rem;margin:0 0 .8rem;border-radius:var(--ha-card-border-radius,16px);box-sizing:border-box;min-width:0;border:1px solid var(--divider-color,rgba(128,128,128,.22))}
 .dd-co2-head{display:flex;align-items:flex-start;gap:.55rem;flex-wrap:wrap}
 .dd-co2-head>ha-icon{color:var(--primary-color);--mdc-icon-size:1.8rem;flex:none}
 .dd-co2-head h3{font-size:1.05rem;margin:0;font-weight:700}
