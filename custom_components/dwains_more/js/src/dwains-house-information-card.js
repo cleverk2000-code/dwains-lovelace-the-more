@@ -546,6 +546,21 @@ class DwainsHouseInformationCard extends LitElement {
             </div>
         `;
     }
+    _renderVentilationStatusCard(){
+        const entity="fan.bestin_ventilation", state=this._hass?.states?.[entity];
+        if(state?.state!=="on")return html``;
+        const raw=state.attributes?.percentage, p=raw==null||raw===""?NaN:Number(raw);
+        const speed=Number.isFinite(p)&&p>0?(p<=34?"약":p<=67?"중":"강"):"—";
+        return html`<div class="dd-header-tab ventilation-status-tab">
+          <div class="text-center cursor-pointer domain-badge-card" .entity=${entity} @click=${this._handleMoreInfo}>
+            <div class="rounded-full flex items-center justify-center m-auto round-badge" style="width: 50px; height: 50px;">
+              <div><ha-icon class="w-8 h-8 badge-icon" style="color:#eac647" icon="mdi:fan"></ha-icon></div>
+            </div>
+            <h3 class="capitalize">환기중</h3>
+            <span class="text-gray-500" style="color:#eac647">${speed}</span>
+          </div>
+        </div>`;
+    }
     _renderPersonCard(entity_id) {
         const stateObj = this._hass.states[entity_id];
         if (stateObj && stateObj.attributes) {
@@ -596,6 +611,7 @@ class DwainsHouseInformationCard extends LitElement {
                 <div class="dd-header-tabs">
                     ${this.persons.map((entity) => this._renderPersonCard(entity))}
                     ${this._renderAwayStatusCard()}
+                    ${this._renderVentilationStatusCard()}
                     ${Object.values(this.domains).map((domain) => this._renderDomain(domain))}
                 </div>
                 </ha-card>
