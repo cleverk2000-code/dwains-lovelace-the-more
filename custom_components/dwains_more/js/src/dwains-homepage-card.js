@@ -3506,7 +3506,7 @@ async connectedCallback(){
 .dd-energy-mini-note{color:var(--secondary-text-color);font-size:.58rem;text-align:right;margin-top:auto;white-space:nowrap}
 .dd-energy-detail{min-width:0;box-sizing:border-box}
 /* DD_MORE_ENERGY_SECTION_V1 */
-.dd-energy-section{min-width:0;box-sizing:border-box;background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,16px);padding:.65rem;border:1px solid var(--divider-color,rgba(128,128,128,.22));border-top:3px solid var(--primary-color);display:flex;flex-direction:column;gap:.45rem}
+.dd-energy-section{min-width:0;box-sizing:border-box;background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,16px);padding:.65rem;border:1px solid var(--divider-color,rgba(128,128,128,.22));display:flex;flex-direction:column;gap:.45rem}
 .dd-energy-section>.dd-area-view-header{margin:0!important;padding:.55rem .45rem .35rem!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
 .dd-energy-section .dd-detail-view-title>span{font-size:.82rem;opacity:.85}
 .dd-energy-section>.dd-energy-tabs{margin:0!important;background:var(--secondary-background-color,rgba(128,128,128,.10));border-radius:10px}
