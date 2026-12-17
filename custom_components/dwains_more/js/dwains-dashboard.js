@@ -4443,7 +4443,8 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
             for(const id of ids){
               const row=rows[id].find(r=>Number(r.start)===begin);
               if(row?.change<0){
-                row.change=this._energyCompleteTotal(daily?.[id]??[],Math.round((end-begin)/86400000));
+                const result=daily?.[id];
+                row.change=result&&!result.incomplete?result.total:null;
                 row.incomplete=row.change===null;
               }
             }
@@ -4466,52 +4467,62 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
       const localDay=t=>Math.floor((t+offset)/day)*day-offset;
       const points=new Map(),days=new Map();
       for(const row of rows??[]){
-        const t=this._energyNum(row?.start);
-        if(t!==null&&t>=start-hour&&t<end)points.set(t,row);
+        const t=this._energyNum(row?.start),state=this._energyNum(row?.state);
+        if(t!==null&&t>=start-hour&&t<end&&state!==null&&state>=0)points.set(t,row);
       }
-      let prev=null;
+      const bucket=t=>{
+        const key=localDay(t);
+        if(!days.has(key))days.set(key,{start:key,change:0,incomplete:false,repaired:false});
+        return days.get(key);
+      };
+      let prev=null,total=0,count=0,incomplete=false;
       for(const [t,row] of [...points].sort((a,b)=>a[0]-b[0])){
-        const state=this._energyNum(row.state),reported=this._energyNum(row.change);
+        const state=Number(row.state),reported=this._energyNum(row.change);
         if(t>=start){
-          const key=localDay(t),group=days.get(key)??{start:key,change:0,incomplete:false,repaired:false};
-          const sameWindow=prev&&(t-prev.t===hour||localDay(prev.t)===key);
-          const delta=state!==null&&prev?.state!=null?state-prev.state:null;
-          const ambiguousGap=prev&&t-prev.t>hour&&localDay(prev.t)!==key;
+          const group=bucket(t),adjacent=prev&&t-prev.t===hour;
+          const withinMonth=prev&&prev.t>=start;
+          const delta=prev?state-prev.state:null;
           let value=null;
-          if(!ambiguousGap&&sameWindow&&delta!==null&&delta>=-eps){
+          if((adjacent||withinMonth)&&delta>=-eps){
             value=Math.max(0,delta);
             if(reported===null||Math.abs(value-reported)>eps)group.repaired=true;
-          }else if(!ambiguousGap&&reported!==null&&reported>=-eps){
-            // At a real counter rollover the Recorder can still have a valid
-            // positive increment. Without one we cannot infer usage from a drop.
-            if(delta===null||delta>=-eps||(state>=0&&reported<=state+eps))value=Math.max(0,reported);
+          }else if(adjacent&&reported!==null&&reported>=-eps&&reported<=state+eps){
+            // Recorder can supply the increment at a genuine physical rollover,
+            // but not across an unresolved gap or a missing month boundary.
+            value=Math.max(0,reported);
           }
-          if(value===null)group.incomplete=true;
-          else group.change+=value;
-          days.set(key,group);
+          if(value===null){
+            group.incomplete=true;incomplete=true;
+          }else{
+            total+=value;count++;
+            if(!adjacent&&localDay(prev.t)!==group.start){
+              // The month can retain the measured increase; no invented daily split.
+              bucket(prev.t).incomplete=true;group.incomplete=true;
+            }else group.change+=value;
+          }
         }
         prev={t,state};
       }
-      return [...days.values()].map(r=>({...r,change:r.incomplete?null:r.change}));
-    }
-    _energyCompleteTotal(rows,expected){
-      if(expected<1||rows.length!==expected||rows.some(r=>r.change===null||r.change<0))return null;
-      return rows.reduce((n,r)=>n+r.change,0);
+      if(!prev||end-(prev.t+hour)>hour)incomplete=true;
+      return {days:[...days.values()].filter(r=>r.start>=start)
+        .map(r=>({...r,change:r.incomplete?null:r.change})),
+        total:count?total:null,incomplete,last:prev?.t??null};
     }
     _energyRows(key,period="day"){
-      const rows=this._energyCache?.[period]?.rows?.[this._energyId(key)]||[];
-      if(period!=="month")return rows;
+      const entry=this._energyCache?.[period]?.rows?.[this._energyId(key)];
+      if(period!=="month")return entry?.days??[];
       const date=this._energyDate(),start=Date.parse(this._energyStart(date.y,date.m));
-      return [...rows,{start,change:this._energySummary(key).month}];
+      return [...(entry??[]),{start,change:this._energySummary(key).month}];
     }
     _energyNum(v){return v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;}
     _energyFormat(v,dec){return v===null||v===undefined?"—":Number(v).toFixed(dec);}
     _energySummary(key){
-      const rows=this._energyRows(key),date=this._energyDate(),today=Date.parse(this._energyStart(date.y,date.m,date.d));
-      const day=rows.find(r=>Number(r.start)===today);
-      const expected=date.d-(day?0:1);
-      return {day:day?.change??null,month:this._energyCompleteTotal(rows,expected),
-        repaired:rows.some(r=>r.repaired),incomplete:rows.length>0&&(rows.some(r=>r.incomplete)||rows.length!==expected)};
+      const id=this._energyId(key),result=this._energyCache?.day?.rows?.[id];
+      const rows=result?.days??[],date=this._energyDate(),today=Date.parse(this._energyStart(date.y,date.m,date.d));
+      const day=rows.find(r=>Number(r.start)===today),live=this._hass?.states?.[id]?.state;
+      const offline=live!==undefined&&this._energyNum(live)===null;
+      return {day:day?.change??null,month:result?.total??null,offline,partial:!!result?.incomplete,
+        repaired:rows.some(r=>r.repaired),incomplete:!!result?.incomplete||rows.some(r=>r.incomplete)||offline};
     }
     _energyOpen(){window.location.hash="dd-energy";this.selectedArea="dd-energy";window.scrollTo(0,0);this._energySync();this.requestUpdate();}
     _energyKey(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();this._energyOpen();}}
@@ -4554,7 +4565,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
       const done=rows.filter(r=>Number(r.start)<dayStart&&this._energyNum(r.change)!==null);
       const count=new Set(done.map(r=>Number(r.start))).size;
       const days=new Date(Date.UTC(date.y,date.m+1,0)).getUTCDate();
-      const projected=total!==null&&count===date.d-1&&count>=3?Math.max(total,done.reduce((n,r)=>n+Number(r.change),0)/count*days):null;
+      const projected=!summary.incomplete&&total!==null&&count===date.d-1&&count>=3?Math.max(total,done.reduce((n,r)=>n+Number(r.change),0)/count*days):null;
       return {day,month,forecast:this._energyBill(key,projected,date.m)};
     }
     _renderEnergyRates(tag){
@@ -4598,7 +4609,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
           const max=Math.max(.001,...values.filter(x=>x!==null&&x>=0));
           return tag`<ha-card class="dd-energy-graph" style=${"--energy-color:"+color}>
             <div class="dd-energy-graph-head"><ha-icon .icon=${icon}></ha-icon><h3>${name}</h3><small>현재 ${current===null?"—":current+" "+rt}</small></div>
-            <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.day)}</span></div><div><small>이번 달 사용량</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.month)}</span></div></div>
+            <div class="dd-energy-totals"><div><small>오늘 사용량</small><strong>${this._energyFormat(s.day,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.day)}</span></div><div><small>이번 달 사용량${s.partial||s.offline?" (확인분)":""}</small><strong>${this._energyFormat(s.month,dec)} <small>${unit}</small></strong><span class="dd-energy-cost">약 ${this._energyWon(cost.month)}</span></div></div>
             <div class="dd-energy-forecast"><span>월말 예상 요금</span><strong>${this._energyWon(cost.forecast)}</strong></div>
             <small class="dd-energy-cost-note">${key==="electric"?"주택용 "+(rates.electric==="high"?"고압":"저압")+" 가정 · 오늘은 누진 증가분":key==="heat"?(rates.heatCustom?"입력 단가":"119,845원/표시값 1단위 가정")+" · HA 난방 단위 미확인":key==="hotwater"?(rates.hotwaterCustom?"입력 단가":"10월 명세서 기재 단가 6,793원/m³"):key==="water"?(rates.waterCustom?"입력 단가":"10월 세대 평균 부과단가 약 1,249원/m³"):"입력한 단가 기준"} · 월말은 완료된 일평균 기준</small>
             <div class="dd-energy-chart" role="img" aria-label=${name+" "+(period==="day"?"일별":"월별")+" 사용량 "+slots.map((x,i)=>x.label+": "+(values[i]===null?"기록 없음":values[i])).join(", ")}>
@@ -4606,7 +4617,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
               <div class="dd-energy-bars">${slots.map((x,i)=>{const v=values[i];return tag`<div class="dd-energy-bar-slot" title=${x.label+" · "+(v===null?"기록 없음":this._energyFormat(v,dec)+" "+unit)}><div class="dd-energy-bar-track"><span class=${v===null?"missing":""} style=${"height:"+(v===null?0:Math.max(1,100*Math.max(0,v)/max))+"%"}></span></div><small>${period==="month"||i===0||i===slots.length-1||(i+1)%5===0?x.label:""}</small></div>`;})}</div>
             </div>
             ${period==="month"&&key==="water"&&values.some(v=>v!==null&&v>100)?tag`<small class="dd-energy-warning">비정상적으로 높은 과거 수도 통계 포함 · 검침값 확인 필요</small>`:""}
-            ${s.incomplete?tag`<small class="dd-energy-warning">일부 시간 기록이 없어 확인 가능한 값만 표시합니다.</small>`:s.repaired?tag`<small class="dd-energy-cost-note">누적 통계가 끊긴 구간은 저장된 계량기 값으로 보정했습니다.</small>`:""}
+            ${s.incomplete?tag`<small class="dd-energy-warning">${s.offline?"계량기 연결이 끊겨 마지막 확인분을 표시합니다.":"일부 시간 기록이 없어 확인 가능한 값만 표시합니다."}</small>`:s.repaired?tag`<small class="dd-energy-cost-note">누적 통계가 끊긴 구간은 저장된 계량기 값으로 보정했습니다.</small>`:""}
             ${values.every(v=>v===null)?tag`<small>저장된 통계 없음</small>`:""}
           </ha-card>`;
         })}</div></section></div>`;
