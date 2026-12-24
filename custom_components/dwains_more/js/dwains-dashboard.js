@@ -5059,7 +5059,14 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
               ${["climate","humidifier"].map(i=>{
                 const a=this._roomDomainEntities(e,i);if(!a.length)return "";
                 const o=a.some(state=>this._roomDeviceActive(state,i));
-                const l=o?(i==="climate"?"#facc15":"var(--primary-color, #38bdf8)"):"#A3A7AD";
+                const awayIdle=i==="climate"&&o&&a.every(state=>{
+                  if(!this._roomDeviceActive(state,i))return true;
+                  const {preset_mode:p,hvac_action:action,temperature:target}=state.attributes||{};
+                  // BESTIN can report the 16 C away setpoint without a preset.
+                  const away=p==="away"||((!p||p==="none")&&/^climate\.bestin_thermostats_\d+$/.test(state.entity_id)&&Number(target)===16);
+                  return away&&(action==="idle"||!action);
+                });
+                const l=o?(i==="climate"?(awayIdle?"#FFE678":"#facc15"):"var(--primary-color, #38bdf8)"):"#A3A7AD";
                 const h=i==="climate"?"난방":"가습기";
                 return n.qy`<span class="info-badge room-device-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
                   data-area-id=${e.area.area_id} data-domain=${i} title=${h} role="button" tabindex="0"
