@@ -440,9 +440,14 @@ class DwainsHouseInformationCard extends LitElement {
 
     _isOnClimate(entities, domain) {
         if (!entities) return undefined;
-        return entities.filter((climate) =>
-            !UNAVAILABLE_STATES.includes(climate.state) && climate.state !== 'off'
-        ).length;
+        return entities.filter((climate) => {
+            if (UNAVAILABLE_STATES.includes(climate.state) || climate.state === 'off') return false;
+            const {preset_mode: p, temperature: target} = climate.attributes || {};
+            // Away remains a low-temperature preset even if the thermostat reports HEAT.
+            // Match the BESTIN room-badge fallback when the preset attribute is absent.
+            return !(p === 'away' || ((!p || p === 'none') &&
+                /^climate\.bestin_thermostats_\d+$/.test(climate.entity_id) && Number(target) === 16));
+        }).length;
     }
 
     _renderDomain(domain) {
