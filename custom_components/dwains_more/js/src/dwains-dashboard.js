@@ -1,3 +1,4 @@
+import "./dual-plug-card";
 import { popUp } from "./dwains-popup";
 import { fireEvent } from "./card-tools-compat";
 import {
