@@ -1284,7 +1284,37 @@ async connectedCallback(){
       });
     }
 
+    _switchPowerActive(entity){
+ const id=entity?.entity_id;
+ if(!id?.startsWith("switch.")||entity.state!=="on")return false;
+ let sensorId;
+ const bestin=id.match(/^switch\.bestin_outlet_(\d+)_(\d+)$/);
+ if(bestin)sensorId="sensor.bestin_outlet_"+bestin[1]+"_powercons_"+bestin[2];
+ else {
+  const exact={"switch.zigbee_switch_switch_2":"sensor.zigbee_switch_power_2","switch.zigbee_switch_switch_3":"sensor.zigbee_switch_power_3"};
+  sensorId=exact[id];
+ }
+ if(!sensorId){
+  const entry=this.entitiesById?.get(id);
+  if(!entry?.device_id)return false;
+  const members=(this.entities||[]).filter(e=>e.device_id===entry.device_id&&!e.disabled_by);
+  // Only use a registry association when a single switch and an unambiguous measured-power sensor share a device.
+  if(members.filter(e=>e.entity_id.startsWith("switch.")).length!==1)return false;
+  const power=members.filter(e=>{
+   const state=this._hass?.states?.[e.entity_id];
+   return e.entity_id.startsWith("sensor.")&&state?.attributes?.device_class==="power"&&["W","kW"].includes(state.attributes.unit_of_measurement)&&!/(cutvalue|threshold|limit|rated|maximum|minimum|standby)/i.test(e.entity_id);
+  });
+  if(power.length!==1)return false;
+  sensorId=power[0].entity_id;
+ }
+ const sensor=this._hass?.states?.[sensorId], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
+ if((typeof raw!=="string"&&typeof raw!=="number")||String(raw).trim()===""||!["W","kW"].includes(unit))return false;
+ const watts=Number(raw)*(unit==="kW"?1000:1);
+ return Number.isFinite(watts)&&watts>=3;
+}
+
     _isOn(data, domain, deviceClass) {
+      if (domain === 'switch') return data?.[domain]?.filter(entity => this._switchPowerActive(entity)).length;
       return countActiveEntities(data, domain, deviceClass, {
         unavailableStates: UNAVAILABLE_STATES,
         statesOff: STATES_OFF,
