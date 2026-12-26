@@ -1480,16 +1480,32 @@ async connectedCallback(){
       });
     }
 
+    _centerRoomGroupTitle(card,config){
+ if(config?.type!=="entities"||typeof config.title!=="string"||!/(?: 조명| 공기청정기)$/.test(config.title)||!card)return card;
+ const apply=()=>{
+  const root=card.shadowRoot;
+  if(!root||root.querySelector("style[data-dd-room-group-title]"))return;
+  const style=document.createElement("style");
+  style.setAttribute("data-dd-room-group-title","");
+  style.textContent=".card-header{box-sizing:border-box;width:100%;display:flex;justify-content:center;align-items:center;position:relative;padding:8px 30px;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);color:var(--primary-text-color);text-align:center}.card-header .name{flex:1;min-width:0;width:100%;margin:0;padding:0;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);text-align:center}.card-header hui-entities-toggle{position:absolute;inset-inline-end:12px}";
+  root.append(style);
+ };
+ apply();
+ if(card.updateComplete)Promise.resolve(card.updateComplete).then(apply).catch(()=>{});
+ return card;
+}
+
     async createCardElement2(config){
       if (!this.cardHelpers) {
         this.cardHelpers = await loadCardHelpers();
       }
-      return createHomepageCardElement({
+      const card = await createHomepageCardElement({
         helpers: this.cardHelpers,
         config,
         hass: this._hass,
         createCardElement: createCardElementSafe,
       });
+      return this._centerRoomGroupTitle(card, config);
     }
 
 

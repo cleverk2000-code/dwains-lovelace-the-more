@@ -4831,7 +4831,21 @@ _handleAreaDeviceMoreInfo(e){
  const l=i==="climate"?"난방":"가습기";
  this._popupOpens.schedule(()=>{(0,r.d)(l,{type:"custom:ddmore-dwains-house-information-more-info-card",domain:i,entities:n,deviceClass:"",configuration:this.configuration},!0,"")});
 }
-_entitiesByDomain(e){return f(e,{states:this._hass.states,excludedEntities:this.configuration.entities,domainGroups:{toggle:d.Zz,sensor:d.Xt,alert:d.Ti,cover:d.K5,climate:d.ge,other:d.R9},deviceClasses:d.gJ,sensorDeviceClasses:this._areaSensorDeviceClasses()})}async createCardElement2(e){return this.cardHelpers||(this.cardHelpers=await S()),q({helpers:this.cardHelpers,config:e,hass:this._hass,createCardElement:p.Kq})}async _toggleHaedamLights(turnOff) {
+_entitiesByDomain(e){return f(e,{states:this._hass.states,excludedEntities:this.configuration.entities,domainGroups:{toggle:d.Zz,sensor:d.Xt,alert:d.Ti,cover:d.K5,climate:d.ge,other:d.R9},deviceClasses:d.gJ,sensorDeviceClasses:this._areaSensorDeviceClasses()})}_centerRoomGroupTitle(card,config){
+ if(config?.type!=="entities"||typeof config.title!=="string"||!/(?: 조명| 공기청정기)$/.test(config.title)||!card)return card;
+ const apply=()=>{
+  const root=card.shadowRoot;
+  if(!root||root.querySelector("style[data-dd-room-group-title]"))return;
+  const style=document.createElement("style");
+  style.setAttribute("data-dd-room-group-title","");
+  style.textContent=".card-header{box-sizing:border-box;width:100%;display:flex;justify-content:center;align-items:center;position:relative;padding:8px 30px;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);color:var(--primary-text-color);text-align:center}.card-header .name{flex:1;min-width:0;width:100%;margin:0;padding:0;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);text-align:center}.card-header hui-entities-toggle{position:absolute;inset-inline-end:12px}";
+  root.append(style);
+ };
+ apply();
+ if(card.updateComplete)Promise.resolve(card.updateComplete).then(apply).catch(()=>{});
+ return card;
+}
+async createCardElement2(e){this.cardHelpers||(this.cardHelpers=await S());const card=await q({helpers:this.cardHelpers,config:e,hass:this._hass,createCardElement:p.Kq});return this._centerRoomGroupTitle(card,e)}async _toggleHaedamLights(turnOff) {
       if (this._haedamLightToggleBusy) return;
       this._haedamLightToggleBusy = true;
       const ids = ["light.bestin_light_3_0", "light.bestin_light_3_1", "light.yeelink_bslamp1_7225_light"];
