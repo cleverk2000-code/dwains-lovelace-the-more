@@ -4839,7 +4839,7 @@ _entitiesByDomain(e){return f(e,{states:this._hass.states,excludedEntities:this.
   const style=document.createElement("style");
   style.setAttribute("data-dd-room-group-title","");
   style.textContent=".card-header{box-sizing:border-box;width:100%;display:flex;justify-content:center;align-items:center;position:relative;padding:8px 30px;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);color:var(--primary-text-color);text-align:center}.card-header .name{flex:1;min-width:0;width:100%;margin:0;padding:0;font-size:var(--ha-font-size-l,16px);font-weight:400;line-height:var(--ha-line-height-expanded,1.5);text-align:center}.card-header hui-entities-toggle{position:absolute;inset-inline-end:12px}";
-  if(config.title.endsWith(" 공기청정기")&&config.show_header_toggle===true&&config.entities?.[0]?.entity?.startsWith("fan."))style.textContent+=".card-header hui-entities-toggle{inset-inline-end:16px}#states>div:first-child{display:none!important}";
+  if(config.title.endsWith(" 공기청정기")&&config.show_header_toggle===true&&config.entities?.[0]?.entity?.startsWith("fan."))style.textContent+=".card-header hui-entities-toggle{inset-inline-end:16px;top:50%;transform:translateY(-50%);margin:0!important}#states>div:first-child{display:none!important}";
   root.append(style);
  };
  apply();
@@ -4847,17 +4847,17 @@ _entitiesByDomain(e){return f(e,{states:this._hass.states,excludedEntities:this.
  return card;
 }
 _layoutHumidifierTarget(card,config){
- if(config?.type!=="custom:mini-humidifier"||!card)return card;
- const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:minmax(38px,max-content) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0;align-self:center;min-width:0}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
- const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;justify-content:flex-end!important;gap:5px;height:24px!important;min-width:0}.mh-target_humidifier__state{margin:0!important;flex:none;align-items:center;height:20px!important;white-space:nowrap}.mh-target_humidifier ha-slider{flex:1 1 0!important;width:0!important;min-width:0!important;height:22px!important;margin:0!important;box-sizing:border-box;padding:0 8px;display:flex;align-items:center;justify-content:center;line-height:normal}";
+ if(config?.type!=="custom:mini-humidifier"||!card||typeof config.entity!=="string"||!config.entity.startsWith("humidifier."))return card;
+ const entity=config.entity, owner=this;
+ const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:fit-content(35%) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:hidden}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:normal!important}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
+ const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px;height:24px!important;min-width:0;width:100%;box-sizing:border-box}.mh-target_humidifier ha-slider,.mh-target_humidifier__state .state__value,.mh-target_humidifier__state .state__uom{display:none!important}.mh-target_humidifier__state{margin:0!important;flex:none;display:flex!important;align-items:center!important;height:24px!important;white-space:nowrap}.mh-target_humidifier__state ha-icon{margin:0!important;align-self:center}.dd-humidity-range{position:relative;display:block;height:24px;min-width:28px;flex:0 1 auto;width:var(--dd-humidity-range-width,100%);box-sizing:border-box;touch-action:none;user-select:none;cursor:pointer;outline:none;color:var(--primary-color,#03a9c7);isolation:isolate}.dd-humidity-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}.dd-humidity-range[aria-disabled=true]{opacity:.5;cursor:default}.dd-humidity-track{position:absolute;inset:50% 0 auto;height:4px;border-radius:4px;transform:translateY(-50%);background:var(--divider-color,#484848);pointer-events:none;overflow:hidden}.dd-humidity-fill{height:100%;width:var(--dd-humidity-pos,50%);background:currentColor;border-radius:4px}.dd-humidity-thumb{position:absolute;top:50%;left:0;width:22px;height:22px;transform:translateY(-50%);border-radius:50%;background:var(--primary-color,#03a9c7);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}";
  const add=(root,key,css)=>{
   if(!root||root.querySelector("style["+key+"]"))return;
   const style=document.createElement("style");style.setAttribute(key,"");style.textContent=css;root.append(style);
  };
  let attempts=0;
  const apply=()=>{
-  const queue=[card];
-  let root;
+  const queue=[card];let root;
   while(queue.length){
    const node=queue.shift(),sr=node?.shadowRoot;
    if(sr?.querySelector(".mh-humidifier__core")){root=sr;break}
@@ -4867,20 +4867,85 @@ _layoutHumidifierTarget(card,config){
   if(!root){if(++attempts<40)setTimeout(apply,100);return;}
   if(root.querySelector("style[data-dd-humidifier-target-row]"))return;
   add(root,"data-dd-humidifier-target-row",parentCss);
-  const child=()=>{
-   const target=root.querySelector("mh-target-humidity");
-   if(!target)return;
-   const update=()=>add(target.shadowRoot,"data-dd-humidifier-slider-row",childCss);
-   update();
-   if(target.updateComplete&&!target.shadowRoot?.querySelector("style[data-dd-humidifier-slider-row]"))Promise.resolve(target.updateComplete).then(update).catch(()=>{});
+  let activeTarget=null, targetObserver=null, indicatorObserver=null, resize=null, frame=0;
+  const notify=message=>card.dispatchEvent(new CustomEvent("hass-notification",{bubbles:true,composed:true,detail:{message}}));
+  const current=()=>owner._hass?.states?.[entity];
+  const refresh=()=>{
+   const target=root.querySelector("mh-target-humidity"),tr=target?.shadowRoot,wrap=tr?.querySelector(".mh-target_humidifier");
+   if(!wrap)return;
+   add(tr,"data-dd-humidifier-slider-row",childCss);
+   let control=wrap.querySelector(".dd-humidity-range");
+   if(!control){
+    control=document.createElement("div");control.className="dd-humidity-range";control.setAttribute("role","slider");control.setAttribute("aria-label","목표 습도");control.setAttribute("aria-valuemin","45");control.setAttribute("aria-valuemax","75");control.tabIndex=0;
+    control.innerHTML='<div class="dd-humidity-track"><div class="dd-humidity-fill"></div></div><span class="dd-humidity-thumb"></span>';
+    wrap.append(control);
+    const thumb=control.querySelector(".dd-humidity-thumb");
+    let dragging=false,pointer=null,pending=null,pendingTimer=null,actual=null;
+    const clamp=v=>Math.max(45,Math.min(75,v));
+    const paint=v=>{
+     if(!Number.isFinite(v))return;
+     const ratio=(clamp(v)-45)/30;
+     control.style.setProperty("--dd-humidity-pos",ratio*100+"%");control.style.setProperty("--dd-humidity-thumb-offset",22*ratio+"px");
+     // Use a measured pixel position so even the maximum thumb remains inside the track.
+     thumb.style.left=Math.max(0,(control.clientWidth-22)*ratio)+"px";
+     if(thumb.textContent!==String(v))thumb.textContent=String(v);
+     control.setAttribute("aria-valuenow",String(clamp(v)));control.setAttribute("aria-valuetext",String(v)+"%");
+    };
+    const sync=()=>{
+     const state=current(),val=state?.attributes?.humidity??target.targetHumidity?.value??tr.querySelector(".state__value")?.textContent;
+     actual=val==null||val===""?null:Number(val);
+     const disabled=!state||["unavailable","unknown"].includes(state.state)||!Number.isFinite(actual);
+     control.setAttribute("aria-disabled",String(disabled));control.tabIndex=disabled?-1:0;
+     if(pending!==null&&actual===pending){pending=null;clearTimeout(pendingTimer);}
+     if(!dragging)paint(pending??actual);
+    };
+    const commit=async value=>{
+     if(control.getAttribute("aria-disabled")==="true"||!Number.isFinite(value)||value===actual||value===pending)return;
+     pending=value;paint(value);clearTimeout(pendingTimer);pendingTimer=setTimeout(()=>{pending=null;sync()},8000);
+     try{await owner._hass.callService("humidifier","set_humidity",{humidity:value},{entity_id:entity});}
+     catch(err){pending=null;clearTimeout(pendingTimer);sync();notify("가습기 목표 습도 변경 실패");console.warn("Dwains humidity change failed",err);}
+    };
+    const point=e=>{const rect=control.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left-11)/Math.max(1,rect.width-22)));return clamp(45+Math.round(ratio*6)*5);};
+    let choice=null;
+    control.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0||control.getAttribute("aria-disabled")==="true")return;e.stopPropagation();e.preventDefault();control.focus({preventScroll:true});dragging=true;pointer=e.pointerId;control.setPointerCapture(pointer);choice=point(e);paint(choice);});
+    control.addEventListener("pointermove",e=>{if(!dragging||pointer!==e.pointerId)return;e.stopPropagation();choice=point(e);paint(choice);});
+    control.addEventListener("pointerup",e=>{if(!dragging||pointer!==e.pointerId)return;e.stopPropagation();choice=point(e);dragging=false;pointer=null;void commit(choice);});
+    control.addEventListener("pointercancel",()=>{dragging=false;pointer=null;sync();});
+    control.addEventListener("lostpointercapture",()=>{if(dragging){dragging=false;pointer=null;sync();}});
+    control.addEventListener("keydown",e=>{if(control.getAttribute("aria-disabled")==="true")return;const base=clamp(pending??actual);let v;if(e.key==="Home")v=45;else if(e.key==="End")v=75;else if(["ArrowRight","ArrowUp"].includes(e.key))v=clamp(base+5);else if(["ArrowLeft","ArrowDown"].includes(e.key))v=clamp(base-5);else return;e.preventDefault();e.stopPropagation();void commit(v);});
+    control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();});
+    control._ddSync=sync;control._ddPaint=paint;control._ddResize=()=>{if(dragging)paint(choice);else sync();};
+    sync();
+   }
+   const indicators=root.querySelector("mh-indicators");
+   // Align to the visible final measurement (not the full-width row or overflow menu).
+   const textRight=()=>{
+    const ir=indicators?.shadowRoot;if(!ir)return indicators?.getBoundingClientRect().right;
+    let right=0;const walker=document.createTreeWalker(ir,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+     if(!node.textContent.trim())continue;const el=node.parentElement;if(!el||["STYLE","SCRIPT"].includes(el.tagName)||getComputedStyle(el).visibility==="hidden")continue;
+     const range=document.createRange();range.selectNodeContents(node);for(const r of range.getClientRects())if(r.width>0&&r.height>0)right=Math.max(right,r.right);
+    }return right||indicators.getBoundingClientRect().right;
+   };
+   const targetRect=target.getBoundingClientRect(),controlRect=control.getBoundingClientRect(),end=textRight();
+   const width=Number.isFinite(end)&&end>controlRect.left+27?Math.min(targetRect.right,end)-controlRect.left:targetRect.right-controlRect.left;
+   const desired=Math.max(28,width);
+   const cssWidth=desired.toFixed(2)+"px";if(control.style.getPropertyValue("--dd-humidity-range-width")!==cssWidth)control.style.setProperty("--dd-humidity-range-width",cssWidth);
+   control._ddResize();
+   if(activeTarget!==target){
+    activeTarget=target;targetObserver?.disconnect();indicatorObserver?.disconnect();resize?.disconnect();
+    targetObserver=new MutationObserver(records=>{if(records.some(r=>!control.contains(r.target)&&r.target!==control))schedule();});targetObserver.observe(tr,{childList:true,characterData:true,subtree:true});
+    if(indicators?.shadowRoot){indicatorObserver=new MutationObserver(schedule);indicatorObserver.observe(indicators.shadowRoot,{childList:true,characterData:true,subtree:true});}
+    resize=new ResizeObserver(schedule);resize.observe(target);resize.observe(control);if(indicators)resize.observe(indicators);
+   }
   };
-  child();
-  new MutationObserver(child).observe(root,{childList:true,subtree:true});
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh();});};
+  const child=()=>{const target=root.querySelector("mh-target-humidity");if(target?.updateComplete)Promise.resolve(target.updateComplete).then(schedule).catch(()=>{});schedule();};
+  child();new MutationObserver(child).observe(root,{childList:true,subtree:true});
  };
- apply();
- return card;
+ apply();return card;
 }
-async createCardElement2(e){this.cardHelpers||(this.cardHelpers=await S());const card=await q({helpers:this.cardHelpers,config:e,hass:this._hass,createCardElement:p.Kq});return this._layoutHumidifierTarget(this._centerRoomGroupTitle(card,e),e)}async _toggleHaedamLights(turnOff) {
+    async createCardElement2(e){this.cardHelpers||(this.cardHelpers=await S());const card=await q({helpers:this.cardHelpers,config:e,hass:this._hass,createCardElement:p.Kq});return this._layoutHumidifierTarget(this._centerRoomGroupTitle(card,e),e)}async _toggleHaedamLights(turnOff) {
       if (this._haedamLightToggleBusy) return;
       this._haedamLightToggleBusy = true;
       const ids = ["light.bestin_light_3_0", "light.bestin_light_3_1", "light.yeelink_bslamp1_7225_light"];
