@@ -4881,10 +4881,11 @@ _layoutHumidifierTarget(card,config){
     wrap.append(control);
     const thumb=control.querySelector(".dd-humidity-thumb");
     let dragging=false,pointer=null,pending=null,pendingTimer=null,actual=null;
-    const clamp=v=>Math.max(45,Math.min(75,v));
+    const bounds=()=>{const a=current()?.attributes??{};return [Math.max(45,Math.ceil((Number(a.min_humidity)||45)/5)*5),Math.min(75,Math.floor((Number(a.max_humidity)||75)/5)*5)];};
+    const clamp=v=>{const [lo,hi]=bounds();return Math.max(lo,Math.min(hi,v));};
     const paint=v=>{
      if(!Number.isFinite(v))return;
-     const ratio=(clamp(v)-45)/30;
+     const [lo,hi]=bounds();const ratio=(clamp(v)-lo)/Math.max(1,hi-lo);
      control.style.setProperty("--dd-humidity-pos",ratio*100+"%");control.style.setProperty("--dd-humidity-thumb-offset",22*ratio+"px");
      // Use a measured pixel position so even the maximum thumb remains inside the track.
      thumb.style.left=Math.max(0,(control.clientWidth-22)*ratio)+"px";
@@ -4894,7 +4895,8 @@ _layoutHumidifierTarget(card,config){
     const sync=()=>{
      const state=current(),val=state?.attributes?.humidity??target.targetHumidity?.value??tr.querySelector(".state__value")?.textContent;
      actual=val==null||val===""?null:Number(val);
-     const disabled=!state||["unavailable","unknown"].includes(state.state)||!Number.isFinite(actual);
+     const [lo,hi]=bounds();control.setAttribute("aria-valuemin",String(lo));control.setAttribute("aria-valuemax",String(hi));
+     const disabled=hi<=lo||!state||["unavailable","unknown"].includes(state.state)||!Number.isFinite(actual);
      control.setAttribute("aria-disabled",String(disabled));control.tabIndex=disabled?-1:0;
      if(pending!==null&&actual===pending){pending=null;clearTimeout(pendingTimer);}
      if(!dragging)paint(pending??actual);
@@ -4905,14 +4907,14 @@ _layoutHumidifierTarget(card,config){
      try{await owner._hass.callService("humidifier","set_humidity",{humidity:value},{entity_id:entity});}
      catch(err){pending=null;clearTimeout(pendingTimer);sync();notify("가습기 목표 습도 변경 실패");console.warn("Dwains humidity change failed",err);}
     };
-    const point=e=>{const rect=control.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left-11)/Math.max(1,rect.width-22)));return clamp(45+Math.round(ratio*6)*5);};
+    const point=e=>{const rect=control.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left-11)/Math.max(1,rect.width-22)));const [lo,hi]=bounds();return clamp(lo+Math.round(ratio*(hi-lo)/5)*5);};
     let choice=null;
     control.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0||control.getAttribute("aria-disabled")==="true")return;e.stopPropagation();e.preventDefault();control.focus({preventScroll:true});dragging=true;pointer=e.pointerId;control.setPointerCapture(pointer);choice=point(e);paint(choice);});
     control.addEventListener("pointermove",e=>{if(!dragging||pointer!==e.pointerId)return;e.stopPropagation();choice=point(e);paint(choice);});
     control.addEventListener("pointerup",e=>{if(!dragging||pointer!==e.pointerId)return;e.stopPropagation();choice=point(e);dragging=false;pointer=null;void commit(choice);});
     control.addEventListener("pointercancel",()=>{dragging=false;pointer=null;sync();});
     control.addEventListener("lostpointercapture",()=>{if(dragging){dragging=false;pointer=null;sync();}});
-    control.addEventListener("keydown",e=>{if(control.getAttribute("aria-disabled")==="true")return;const base=clamp(pending??actual);let v;if(e.key==="Home")v=45;else if(e.key==="End")v=75;else if(["ArrowRight","ArrowUp"].includes(e.key))v=clamp(base+5);else if(["ArrowLeft","ArrowDown"].includes(e.key))v=clamp(base-5);else return;e.preventDefault();e.stopPropagation();void commit(v);});
+    control.addEventListener("keydown",e=>{if(control.getAttribute("aria-disabled")==="true")return;const base=clamp(pending??actual);let v;if(e.key==="Home")v=bounds()[0];else if(e.key==="End")v=bounds()[1];else if(["ArrowRight","ArrowUp"].includes(e.key))v=clamp(base+5);else if(["ArrowLeft","ArrowDown"].includes(e.key))v=clamp(base-5);else return;e.preventDefault();e.stopPropagation();void commit(v);});
     control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();});
     control._ddSync=sync;control._ddPaint=paint;control._ddResize=()=>{if(dragging)paint(choice);else sync();};
     sync();
