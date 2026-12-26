@@ -378,6 +378,25 @@ class DwainsHouseInformationCard extends LitElement {
         }
     }
 
+    _headerHumidifierLowWater(entities){
+ const inputs={
+  "humidifier.zhimi_ca4_f876_humidifier":["sensor.zhimi_ca4_f876_water_level",128],
+  "humidifier.zhimi_ca4_6f97_humidifier":["sensor.zhimi_ca4_6f97_water_level",128],
+  "humidifier.zhimi_ca6_9d67_humidifier_2":["sensor.zhimi_ca6_9d67_water_level",null]
+ };
+ return entities.some(device=>{
+  const input=inputs[device.entity_id];
+  if(!input)return false;
+  const sensor=this._hass?.states?.[input[0]];
+  if(!sensor||["unavailable","unknown",""].includes(sensor.state))return false;
+  if(input[1]===null)return sensor.state==="empty";
+  const raw=sensor.attributes?.["humidifier.water_level"];
+  if((typeof raw!=="number"&&typeof raw!=="string")||String(raw).trim()==="")return false;
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0&&value<=input[1]&&Math.round(value/input[1]*100)<=10;
+ });
+}
+
     _isOn(entities, domain, deviceClass) {
         if (!entities) {
             return undefined;
@@ -394,7 +413,8 @@ class DwainsHouseInformationCard extends LitElement {
                 return !entity.hidden_by &&
                     !(config?.disabled || config?.excluded || config?.hidden) &&
                     !UNAVAILABLE_STATES.includes(entity.state) &&
-                    !STATES_OFF.includes(entity.state);
+                    !STATES_OFF.includes(entity.state) &&
+                    !(entity.entity_id.startsWith('humidifier.') && this._headerHumidifierLowWater([entity]));
             }
         ).length);
     }
