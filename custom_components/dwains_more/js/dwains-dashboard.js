@@ -4832,7 +4832,7 @@ _handleAreaDeviceMoreInfo(e){
  this._popupOpens.schedule(()=>{(0,r.d)(l,{type:"custom:ddmore-dwains-house-information-more-info-card",domain:i,entities:n,deviceClass:"",configuration:this.configuration},!0,"")});
 }
 _entitiesByDomain(e){return f(e,{states:this._hass.states,excludedEntities:this.configuration.entities,domainGroups:{toggle:d.Zz,sensor:d.Xt,alert:d.Ti,cover:d.K5,climate:d.ge,other:d.R9},deviceClasses:d.gJ,sensorDeviceClasses:this._areaSensorDeviceClasses()})}_centerRoomGroupTitle(card,config){
- if(config?.type!=="entities"||typeof config.title!=="string"||!(config.title==="화장실"||/(?: 조명| 공기청정기)$/.test(config.title))||!card)return card;
+ if(config?.type!=="entities"||typeof config.title!=="string"||!(config.title==="화장실"||config.title==="재실"||/(?: 조명| 공기청정기)$/.test(config.title))||!card)return card;
  const apply=()=>{
   const root=card.shadowRoot;
   if(!root||root.querySelector("style[data-dd-room-group-title]"))return;
