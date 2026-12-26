@@ -28,11 +28,15 @@
   }
 
   const bundleUrl = () => {
-    const url = new URL("/dwains_more/js/dwains-more-429d40f2.js", window.location.origin);
+    const url = new URL("/dwains_more/js/dwains-more-2259ad52.js", window.location.origin);
     try {
       const scripts = document.querySelectorAll('script[src*="/dwains_more/js/dwains-dashboard-loader.js"]');
       const script = scripts[scripts.length - 1];
-      const version = script && script.src ? new URL(script.src).searchParams.get("version") : "";
+      let version = script && script.src ? new URL(script.src).searchParams.get("version") : "";
+      if (!version && typeof performance !== "undefined") {
+        const loaded = performance.getEntriesByType("resource").slice().reverse().find(entry => { const candidate = new URL(entry.name, window.location.origin); return candidate.origin === window.location.origin && candidate.pathname === "/dwains_more/js/dwains-dashboard-loader.js" && candidate.searchParams.has("version"); });
+        if (loaded) version = new URL(loaded.name).searchParams.get("version");
+      }
       if (version) url.searchParams.set("version", version);
     } catch (error) {
       reportLoaderError("failed to read the loader version", error);
