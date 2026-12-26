@@ -1291,7 +1291,7 @@ async connectedCallback(){
  const bestin=id.match(/^switch\.bestin_outlet_(\d+)_(\d+)$/);
  if(bestin)sensorId="sensor.bestin_outlet_"+bestin[1]+"_powercons_"+bestin[2];
  else {
-  const exact={"switch.zigbee_switch_switch_2":"sensor.zigbee_switch_power_2","switch.zigbee_switch_switch_3":"sensor.zigbee_switch_power_3"};
+  const exact={"switch.zigbee_switch_switch_2":"sensor.zigbee_switch_power_2","switch.zigbee_switch_switch_3":"sensor.zigbee_switch_power_3", "switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power","switch.setagsil_plug_power_active":"sensor.zigbee_switch_power_2"};
   sensorId=exact[id];
  }
  if(!sensorId){
