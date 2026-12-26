@@ -1481,7 +1481,7 @@ async connectedCallback(){
     }
 
     _centerRoomGroupTitle(card,config){
- if(config?.type!=="entities"||typeof config.title!=="string"||!/(?: 조명| 공기청정기)$/.test(config.title)||!card)return card;
+ if(config?.type!=="entities"||typeof config.title!=="string"||!(config.title==="화장실"||/(?: 조명| 공기청정기)$/.test(config.title))||!card)return card;
  const apply=()=>{
   const root=card.shadowRoot;
   if(!root||root.querySelector("style[data-dd-room-group-title]"))return;
