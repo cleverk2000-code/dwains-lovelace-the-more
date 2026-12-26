@@ -1378,6 +1378,25 @@ async connectedCallback(){
       moreInfo(ev.currentTarget.entity);
     }
 
+    _roomHumidifierLowWater(entities){
+     const inputs={
+      "humidifier.zhimi_ca4_f876_humidifier":["sensor.zhimi_ca4_f876_water_level",128],
+      "humidifier.zhimi_ca4_6f97_humidifier":["sensor.zhimi_ca4_6f97_water_level",128],
+      "humidifier.zhimi_ca6_9d67_humidifier_2":["sensor.zhimi_ca6_9d67_water_level",null]
+     };
+     return entities.some(device=>{
+      const input=inputs[device.entity_id];
+      if(!input)return false;
+      const sensor=this._hass?.states?.[input[0]];
+      if(!sensor||["unavailable","unknown",""].includes(sensor.state))return false;
+      if(input[1]===null)return sensor.state==="empty";
+      const raw=sensor.attributes?.["humidifier.water_level"];
+      if((typeof raw!=="number"&&typeof raw!=="string")||String(raw).trim()==="")return false;
+      const value=Number(raw);
+      return Number.isFinite(value)&&value>=0&&value<=input[1]&&Math.round(value/input[1]*100)<=10;
+     });
+    }
+
     _roomDeviceActive(entity, domain) {
       if (!entity || UNAVAILABLE_STATES.includes(entity.state)) return false;
       if (domain === 'climate') return entity.state !== 'off';
@@ -2311,8 +2330,15 @@ async connectedCallback(){
                 const entities = entitiesByDomain[domain];
                 if (!entities || !entities.length) return '';
                 const active = entities.some((entity) => this._roomDeviceActive(entity, domain));
-                const color = active
-                  ? (domain === 'climate' ? '#facc15' : 'var(--primary-color, #38bdf8)')
+                const lowWater = domain === 'humidifier' && this._roomHumidifierLowWater(entities);
+                const awayIdle = domain === 'climate' && active && entities.every((state) => {
+                  if (!this._roomDeviceActive(state, domain)) return true;
+                  const {preset_mode: p, hvac_action: action, temperature: target} = state.attributes || {};
+                  const away = p === 'away' || ((!p || p === 'none') && /^climate\.bestin_thermostats_\d+$/.test(state.entity_id) && Number(target) === 16);
+                  return away && (action === 'idle' || !action);
+                });
+                const color = lowWater ? '#D98288' : active
+                  ? (domain === 'climate' ? (awayIdle ? '#FFE678' : '#facc15') : 'var(--primary-color, #38bdf8)')
                   : '#A3A7AD';
                 const title = domain === 'climate' ? '난방' : '가습기';
                 return html`

@@ -4773,6 +4773,24 @@ _roomDomainEntities(e,t){
  return result;
 }
 _roomDeviceActive(e,t){return !!e&&!d.s7.includes(e.state)&&(t==="climate"?e.state!=="off":e.state==="on"||e.state==="humidifying")}
+_roomHumidifierLowWater(entities){
+ const inputs={
+  "humidifier.zhimi_ca4_f876_humidifier":["sensor.zhimi_ca4_f876_water_level",128],
+  "humidifier.zhimi_ca4_6f97_humidifier":["sensor.zhimi_ca4_6f97_water_level",128],
+  "humidifier.zhimi_ca6_9d67_humidifier_2":["sensor.zhimi_ca6_9d67_water_level",null]
+ };
+ return entities.some(device=>{
+  const input=inputs[device.entity_id];
+  if(!input)return false;
+  const sensor=this._hass?.states?.[input[0]];
+  if(!sensor||["unavailable","unknown",""].includes(sensor.state))return false;
+  if(input[1]===null)return sensor.state==="empty";
+  const raw=sensor.attributes?.["humidifier.water_level"];
+  if((typeof raw!=="number"&&typeof raw!=="string")||String(raw).trim()==="")return false;
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0&&value<=input[1]&&Math.round(value/input[1]*100)<=10;
+ });
+}
 _handleAreaDeviceMoreInfo(e){
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation&&e.stopImmediatePropagation();
  const {areaId:t,domain:i}=e.currentTarget.dataset;
@@ -5066,7 +5084,8 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
                   const away=p==="away"||((!p||p==="none")&&/^climate\.bestin_thermostats_\d+$/.test(state.entity_id)&&Number(target)===16);
                   return away&&(action==="idle"||!action);
                 });
-                const l=o?(i==="climate"?(awayIdle?"#FFE678":"#facc15"):"var(--primary-color, #38bdf8)"):"#A3A7AD";
+                const lowWater=i==="humidifier"&&this._roomHumidifierLowWater(a);
+                const l=lowWater?"#D98288":o?(i==="climate"?(awayIdle?"#FFE678":"#facc15"):"var(--primary-color, #38bdf8)"):"#A3A7AD";
                 const h=i==="climate"?"난방":"가습기";
                 return n.qy`<span class="info-badge room-device-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
                   data-area-id=${e.area.area_id} data-domain=${i} title=${h} role="button" tabindex="0"
