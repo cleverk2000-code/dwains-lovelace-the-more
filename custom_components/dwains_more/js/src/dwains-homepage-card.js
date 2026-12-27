@@ -1560,8 +1560,8 @@ async connectedCallback(){
    retry=setTimeout(attach,0);
   },true);
  }
- const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:max-content minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:visible;white-space:nowrap}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:visible;white-space:nowrap;min-width:max-content;line-height:normal!important}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
- const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px;height:24px!important;min-width:0;width:100%;box-sizing:border-box}.mh-target_humidifier ha-slider,.mh-target_humidifier__state .state__value,.mh-target_humidifier__state .state__uom{display:none!important}.mh-target_humidifier__state{margin:0!important;flex:none;display:flex!important;align-items:center!important;height:24px!important;white-space:nowrap}.mh-target_humidifier__state ha-icon{margin:0!important;align-self:center}.dd-humidity-range{position:relative;display:block;height:24px;min-width:28px;flex:0 1 auto;width:var(--dd-humidity-range-width,100%);box-sizing:border-box;touch-action:none;user-select:none;cursor:pointer;outline:none;color:var(--primary-color,#03a9c7);isolation:isolate}.dd-humidity-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}.dd-humidity-range[aria-disabled=true]{opacity:.5;cursor:default}.dd-humidity-track{position:absolute;inset:50% 0 auto;height:4px;border-radius:4px;transform:translateY(-50%);background:var(--divider-color,#484848);pointer-events:none;overflow:hidden}.dd-humidity-fill{height:100%;width:var(--dd-humidity-pos,50%);background:currentColor;border-radius:4px}.dd-humidity-thumb{position:absolute;top:50%;left:0;width:22px;height:22px;transform:translateY(-50%);border-radius:50%;background:var(--primary-color,#03a9c7);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}";
+ const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:max-content minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:visible;white-space:nowrap}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:visible;white-space:nowrap;min-width:max-content;display:block!important;line-height:24px!important;translate:0 var(--dd-humidity-center,0px)}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important;display:flex!important;align-items:center;justify-content:center;line-height:0!important;padding:0!important;translate:0 var(--dd-humidity-center,0px)}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
+ const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px;height:24px!important;min-width:0;width:100%;box-sizing:border-box}.mh-target_humidifier ha-slider,.mh-target_humidifier__state .state__value,.mh-target_humidifier__state .state__uom{display:none!important}.mh-target_humidifier__state{margin:0!important;flex:none;display:flex!important;align-items:center!important;height:24px!important;white-space:nowrap}.mh-target_humidifier__state ha-icon{margin:0!important;align-self:center;display:flex!important;align-items:center;justify-content:center;line-height:0!important;padding:0!important;translate:0 var(--dd-humidity-center,0px)}.dd-humidity-range{position:relative;display:block;height:24px;min-width:28px;flex:0 1 auto;width:var(--dd-humidity-range-width,100%);box-sizing:border-box;touch-action:none;user-select:none;cursor:pointer;outline:none;color:var(--primary-color,#03a9c7);isolation:isolate}.dd-humidity-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}.dd-humidity-range[aria-disabled=true]{opacity:.5;cursor:default}.dd-humidity-track{position:absolute;inset:50% 0 auto;height:4px;border-radius:4px;transform:translateY(-50%);background:var(--divider-color,#484848);pointer-events:none;overflow:hidden}.dd-humidity-fill{height:100%;width:var(--dd-humidity-pos,50%);background:currentColor;border-radius:4px}.dd-humidity-thumb{position:absolute;top:50%;left:0;width:22px;height:22px;transform:translateY(-50%);border-radius:50%;background:var(--primary-color,#03a9c7);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}";
  const add=(root,key,css)=>{
   if(!root||root.querySelector("style["+key+"]"))return;
   const style=document.createElement("style");style.setAttribute(key,"");style.textContent=css;root.append(style);
@@ -1581,6 +1581,44 @@ async connectedCallback(){
   let activeTarget=null, targetObserver=null, indicatorObserver=null, resize=null, frame=0;
   const notify=message=>card.dispatchEvent(new CustomEvent("hass-notification",{bubbles:true,composed:true,detail:{message}}));
   const current=()=>owner._hass?.states?.[entity];
+  // HA icons may paint their SVG several pixels below the host's bounding box.
+  // Align visible SVG ink, Korean text ink, and track/number to one shared center.
+  const iconInk=icon=>{
+   if(!icon)return null;
+   const roots=[icon],rects=[];
+   while(roots.length){
+    const el=roots.shift();
+    if(el.tagName?.toLowerCase()==="svg"){
+     for(const shape of el.querySelectorAll("path,rect,circle,ellipse,polygon,polyline,line,use")){
+      const r=shape.getBoundingClientRect();
+      if(r.width>0&&r.height>0&&getComputedStyle(shape).visibility!=="hidden")rects.push(r);
+     }
+    }
+    if(el.shadowRoot)roots.push(...el.shadowRoot.children);
+    if(el.children)roots.push(...el.children);
+   }
+   if(!rects.length)return icon.getBoundingClientRect();
+   return {top:Math.min(...rects.map(r=>r.top)),bottom:Math.max(...rects.map(r=>r.bottom))};
+  };
+  const textInk=node=>{
+   if(!node||!node.textContent.trim())return null;
+   const r=document.createRange();r.selectNodeContents(node);
+   const box=r.getBoundingClientRect();if(!box.height)return null;
+   const style=getComputedStyle(node),ctx=document.createElement("canvas").getContext("2d");if(!ctx)return box;
+   ctx.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(" ");
+   const m=ctx.measureText(node.textContent.trim());
+   if(!Number.isFinite(m.fontBoundingBoxAscent)||!Number.isFinite(m.actualBoundingBoxAscent))return box;
+   const baseline=box.top+(box.height+m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2;
+   return {top:baseline-m.actualBoundingBoxAscent,bottom:baseline+m.actualBoundingBoxDescent};
+  };
+  const centerInk=(el,ink,center)=>{
+   if(!el||!ink||!(ink.bottom>ink.top))return;
+   const old=parseFloat(el.style.getPropertyValue("--dd-humidity-center"))||0;
+   const error=center-(ink.top+ink.bottom)/2;
+   if(Math.abs(error)<0.15)return;
+   const offset=Math.max(-10,Math.min(10,old+error));
+   if(Math.abs(offset-old)>0.1)el.style.setProperty("--dd-humidity-center",offset.toFixed(2)+"px");
+  };
   const refresh=()=>{
    const target=root.querySelector("mh-target-humidity"),tr=target?.shadowRoot,wrap=tr?.querySelector(".mh-target_humidifier");
    if(!wrap)return;
@@ -1612,7 +1650,7 @@ async connectedCallback(){
      const [lo,hi]=bounds();const ratio=(clamp(v)-lo)/Math.max(1,hi-lo);
      control.style.setProperty("--dd-humidity-pos",ratio*100+"%");control.style.setProperty("--dd-humidity-thumb-offset",22*ratio+"px");
      // Use a measured pixel position so even the maximum thumb remains inside the track.
-     thumb.style.left=Math.max(0,(control.clientWidth-22)*ratio)+"px";
+     thumb.style.left=Math.max(0,(control.getBoundingClientRect().width-22)*ratio)+"px";
      if(thumb.textContent!==String(v))thumb.textContent=String(v);
      control.setAttribute("aria-valuenow",String(clamp(v)));control.setAttribute("aria-valuetext",String(v)+"%");
     };
@@ -1658,11 +1696,20 @@ async connectedCallback(){
    const desired=Math.max(28,width);
    const cssWidth=desired.toFixed(2)+"px";if(control.style.getPropertyValue("--dd-humidity-range-width")!==cssWidth)control.style.setProperty("--dd-humidity-range-width",cssWidth);
    control._ddResize();
+   const rowRect=control.getBoundingClientRect(),center=rowRect.top+rowRect.height/2;
+   const modeIcon=mode?.querySelector(".entity__secondary_info_icon"),dropIcon=tr.querySelector(".state__value_icon");
+   if(rowRect.height>0){
+    centerInk(modeIcon,iconInk(modeIcon),center);
+    centerInk(modeNode,textInk(modeNode),center);
+    centerInk(dropIcon,iconInk(dropIcon),center);
+   }
    if(activeTarget!==target){
     activeTarget=target;targetObserver?.disconnect();indicatorObserver?.disconnect();resize?.disconnect();
     targetObserver=new MutationObserver(records=>{if(records.some(r=>!control.contains(r.target)&&r.target!==control))schedule();});targetObserver.observe(tr,{childList:true,characterData:true,subtree:true});
     if(indicators?.shadowRoot){indicatorObserver=new MutationObserver(schedule);indicatorObserver.observe(indicators.shadowRoot,{childList:true,characterData:true,subtree:true});}
-    resize=new ResizeObserver(schedule);resize.observe(target);resize.observe(control);if(indicators)resize.observe(indicators);
+    resize=new ResizeObserver(schedule);resize.observe(target);resize.observe(control);if(indicators)resize.observe(indicators);if(modeIcon)resize.observe(modeIcon);if(modeNode)resize.observe(modeNode);if(dropIcon)resize.observe(dropIcon);
+    // Lazy HA icon SVGs and Korean fallback fonts may settle on the following frames.
+    for(const delay of [50,200,700])setTimeout(schedule,delay);if(document.fonts?.ready)document.fonts.ready.then(schedule).catch(()=>{});
    }
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh();});};
