@@ -4856,29 +4856,59 @@ _layoutHumidifierTarget(card,config){
  const popupKey=Symbol.for("dwains-more.humidifier-mode-labels");
  if(!window[popupKey]){
   window[popupKey]=true;
-  customElements.whenDefined("more-info-humidifier").then(()=>{
-   const proto=customElements.get("more-info-humidifier")?.prototype;
-   if(!proto)return;
-   const updated=proto.updated;
-   proto.updated=function(...args){
-    const result=updated?.apply(this,args);
-    const state=this.stateObj;
-    const modes=state?.attributes?.available_modes;
-    if(!state?.entity_id?.startsWith("humidifier.")||!Array.isArray(modes)||!modes.length)return result;
-    for(const menu of this.shadowRoot?.querySelectorAll("ha-control-select-menu")??[]){
-     const options=menu.options;
-     if(!Array.isArray(options)||options.length!==modes.length||!options.every(o=>modes.includes(o?.value)))continue;
-     let changed=false;
-     const localized=options.map(o=>{
-      const label=modeLabel(o.value);
-      if(!label||label===o.label)return o;
-      changed=true;return {...o,label};
-     });
-     if(changed)menu.options=localized;
+  let generation=0,observer=null,retry=null;
+  const findPopup=entityId=>{
+   const roots=[document];
+   while(roots.length){
+    const root=roots.shift();
+    for(const popup of root.querySelectorAll("more-info-humidifier")){
+     if(popup.stateObj?.entity_id===entityId&&popup.shadowRoot&&popup.isConnected)return popup;
     }
-    return result;
+    for(const el of root.querySelectorAll("*"))if(el.shadowRoot)roots.push(el.shadowRoot);
+   }
+   return null;
+  };
+  const translatePopup=(popup,watch)=>{
+   const modes=popup.stateObj?.attributes?.available_modes;
+   if(!Array.isArray(modes)||!modes.length||!popup.shadowRoot)return false;
+   let found=false;
+   for(const menu of popup.shadowRoot.querySelectorAll("ha-control-select-menu")){
+    const options=menu.options;
+    if(!Array.isArray(options)||options.length!==modes.length||!options.every(o=>modes.includes(o?.value)))continue;
+    found=true;
+    let changed=false;
+    const localized=options.map(o=>{
+     const label=modeLabel(o.value);
+     if(!label||label===o.label)return o;
+     changed=true;return {...o,label};
+    });
+    if(changed)menu.options=localized;
+    if(watch&&menu.shadowRoot)watch.observe(menu.shadowRoot,{childList:true,characterData:true,subtree:true});
+   }
+   return found;
+  };
+  window.addEventListener("hass-more-info",event=>{
+   const serial=++generation,entityId=event.detail?.entityId;
+   clearTimeout(retry);observer?.disconnect();observer=null;
+   if(typeof entityId!=="string"||!entityId.startsWith("humidifier."))return;
+   let attempts=0;
+   const attach=()=>{
+    if(serial!==generation)return;
+    const popup=findPopup(entityId);
+    if(!popup||!translatePopup(popup,null)){
+     if(++attempts<60)retry=setTimeout(attach,150);
+     return;
+    }
+    observer=new MutationObserver(()=>{if(serial===generation&&popup.isConnected)translatePopup(popup,observer);});
+    observer.observe(popup.shadowRoot,{childList:true,characterData:true,subtree:true});
+    translatePopup(popup,observer);
+    // Wait for the nested control's first render so later label updates can be observed.
+    let frames=0;
+    const settle=()=>{if(serial!==generation||!popup.isConnected)return;translatePopup(popup,observer);if(++frames<6)retry=setTimeout(settle,150);};
+    settle();
    };
-  }).catch(()=>{delete window[popupKey];});
+   retry=setTimeout(attach,0);
+  },true);
  }
  const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:max-content minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:visible;white-space:nowrap}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:visible;white-space:nowrap;min-width:max-content;line-height:normal!important}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
  const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px;height:24px!important;min-width:0;width:100%;box-sizing:border-box}.mh-target_humidifier ha-slider,.mh-target_humidifier__state .state__value,.mh-target_humidifier__state .state__uom{display:none!important}.mh-target_humidifier__state{margin:0!important;flex:none;display:flex!important;align-items:center!important;height:24px!important;white-space:nowrap}.mh-target_humidifier__state ha-icon{margin:0!important;align-self:center}.dd-humidity-range{position:relative;display:block;height:24px;min-width:28px;flex:0 1 auto;width:var(--dd-humidity-range-width,100%);box-sizing:border-box;touch-action:none;user-select:none;cursor:pointer;outline:none;color:var(--primary-color,#03a9c7);isolation:isolate}.dd-humidity-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}.dd-humidity-range[aria-disabled=true]{opacity:.5;cursor:default}.dd-humidity-track{position:absolute;inset:50% 0 auto;height:4px;border-radius:4px;transform:translateY(-50%);background:var(--divider-color,#484848);pointer-events:none;overflow:hidden}.dd-humidity-fill{height:100%;width:var(--dd-humidity-pos,50%);background:currentColor;border-radius:4px}.dd-humidity-thumb{position:absolute;top:50%;left:0;width:22px;height:22px;transform:translateY(-50%);border-radius:50%;background:var(--primary-color,#03a9c7);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}";
