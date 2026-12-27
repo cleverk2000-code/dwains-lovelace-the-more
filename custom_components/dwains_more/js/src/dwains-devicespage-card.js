@@ -320,6 +320,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                       if(this.configuration.device_cards.length !== 0){
                         if(this.configuration.device_cards[domain]){
                           Object.entries(this.configuration.device_cards[domain]).forEach(([k,v]) => {
+                            const fanPageHumidifier=domain==="fan"&&/mini-humidifier|humidifier\./i.test(JSON.stringify(v));
                             const rowSpan = v["row_span"] ? v["row_span"] : "1";
                             const colSpan = v["col_span"] ? v["col_span"] : "1";
                             const rowSpanLg = v["row_span_lg"] ? v["row_span_lg"] : "1";
@@ -330,6 +331,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                             if(v["position"] == 'bottom'){
                               deviceCustomCardsBottom.push(attachDeferredCard({
                                 filename: k,
+                                fanPageHumidifier,
                                 domain: domain,
                                 rowSpan: rowSpan,
                                 colSpan: colSpan,
@@ -341,6 +343,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                             } else {
                               deviceCustomCardsTop.push(attachDeferredCard({
                                 filename: k,
+                                fanPageHumidifier,
                                 domain: domain,
                                 rowSpan: rowSpan,
                                 colSpan: colSpan,
@@ -1156,6 +1159,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
 
 	        _renderDeviceViewCards(data){
 	          const cards = this._filterUnavailableCards(data.cards);
+              if(data.domain === 'fan' && !this.deviceViewEditMode) return this._renderFanGroups(data,cards);
 	          if(!this.deviceViewDisplayGrouped || data.domain == 'person' || data.domain == 'weather' || data.domain == 'alarm_control_panel'){
 	            cards.sort(function (x, y) {
 	              let a = x.sort_order,
@@ -1219,6 +1223,25 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
             </div>
             `;
           }
+        }
+        _renderFanGroups(data,cards) {
+          const specs=[["공기청정기",[["fan.zhimi_v6_cdc5_air_purifier","거실"],["fan.zhimi_mb5_ada5_air_purifier","안방"],["fan.zhimi_mp4_8606_air_purifier_2","해담이방"],["fan.zhimi_m1_9401_air_purifier","하늘이방"]]],["환기",[["fan.bestin_ventilation","환기"],["fan.kitchen_hood_ventilation_status","후드 연동 환기"]]]];
+          const seen=new Set(cards.map(c=>c.entity)),grouped=new Set(specs.flatMap(([,rows])=>rows.map(([id])=>id)));
+          const cache=data.fanGroupCards ||= new Map();
+          return html`<div class="dd-fan-groups" style="display:grid;gap:16px;">
+              ${specs.map(([title,rows])=>{
+                const entities=rows.filter(([id])=>seen.has(id)).map(([entity,name])=>({entity,name,...(entity==="fan.kitchen_hood_ventilation_status"?{type:"simple-entity"}:{})}));
+                if(!entities.length)return html``;
+                const key=JSON.stringify(entities);
+                if(!cache.has(key))cache.set(key,attachDeferredCard({},()=>this.createCardElement2({type:"entities",show_header_toggle:false,entities})));
+                const card=cache.get(key);
+                return html`<ha-card data-fan-group=${title} style="padding:16px 0 0;overflow:hidden;">
+                  <div style="font-size:16px;line-height:24px;text-align:center;font-weight:400;">${title}</div>
+                  <ddmore-dd-lazy-card style="--ha-card-border-width:0px;--ha-card-background:transparent;--ha-card-box-shadow:none;" .card=${card.card} .cardFactory=${card.cardFactory} .hass=${this._hass}></ddmore-dd-lazy-card>
+                </ha-card>`;
+              })}
+              ${cards.filter(c=>!grouped.has(c.entity)).map(c=>this._renderDeviceViewCard(c))}
+            </div>`;
         }
         _renderEntityAreaVisibilityAction(entity) {
           const hiddenInArea = this.configuration?.entities?.[entity]?.hidden_in_area === true;
@@ -1362,15 +1385,9 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
         }
 
         _renderDeviceViewCustomCards(data, position){
-          return html`
-          <div class="grid grid-flow-row-dense grid-cols-2 lg-grid-cols-3 xl-grid-cols-4 gap-4 my-4">
-            ${position == "bottom" ?  data.customCardsBottom.map((i) =>
-              html`${this._renderDeviceViewCustomCard(i)}`
-            ) : data.customCardsTop.map((i) =>
-              html`${this._renderDeviceViewCustomCard(i)}`
-            )}
-          </div>
-          `;
+          const cards=(position==="bottom"?data.customCardsBottom:data.customCardsTop).filter(c=>this.deviceViewEditMode||!c.fanPageHumidifier);
+          if(!cards.length)return html``;
+          return html`<div class="grid grid-flow-row-dense grid-cols-2 lg-grid-cols-3 xl-grid-cols-4 gap-4 my-4">${cards.map(c=>this._renderDeviceViewCustomCard(c))}</div>`;
         }
         _renderDeviceViewCustomCard(data){
           return html`
