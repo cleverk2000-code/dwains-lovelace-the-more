@@ -1286,28 +1286,9 @@ async connectedCallback(){
 
     _switchPowerActive(entity){
  const id=entity?.entity_id;
- if(!id?.startsWith("switch.")||entity.state!=="on")return false;
- let sensorId;
- const bestin=id.match(/^switch\.bestin_outlet_(\d+)_(\d+)$/);
- if(bestin)sensorId="sensor.bestin_outlet_"+bestin[1]+"_powercons_"+bestin[2];
- else {
-  const exact={"switch.zigbee_switch_switch_2":"sensor.zigbee_switch_power_2","switch.zigbee_switch_switch_3":"sensor.zigbee_switch_power_3", "switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power","switch.setagsil_plug_power_active":"sensor.zigbee_switch_power_2"};
-  sensorId=exact[id];
- }
- if(!sensorId){
-  const entry=this.entitiesById?.get(id);
-  if(!entry?.device_id)return false;
-  const members=(this.entities||[]).filter(e=>e.device_id===entry.device_id&&!e.disabled_by);
-  // Only use a registry association when a single switch and an unambiguous measured-power sensor share a device.
-  if(members.filter(e=>e.entity_id.startsWith("switch.")).length!==1)return false;
-  const power=members.filter(e=>{
-   const state=this._hass?.states?.[e.entity_id];
-   return e.entity_id.startsWith("sensor.")&&state?.attributes?.device_class==="power"&&["W","kW"].includes(state.attributes.unit_of_measurement)&&!/(cutvalue|threshold|limit|rated|maximum|minimum|standby)/i.test(e.entity_id);
-  });
-  if(power.length!==1)return false;
-  sensorId=power[0].entity_id;
- }
- const sensor=this._hass?.states?.[sensorId], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
+ const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power","switch.setagsil_plug_power_active":"sensor.zigbee_switch_power_2"};
+ if(!Object.prototype.hasOwnProperty.call(exact,id)||entity.state!=="on")return false;
+ const sensor=this._hass?.states?.[exact[id]], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
  if((typeof raw!=="string"&&typeof raw!=="number")||String(raw).trim()===""||!["W","kW"].includes(unit))return false;
  const watts=Number(raw)*(unit==="kW"?1000:1);
  return Number.isFinite(watts)&&watts>=3;
@@ -1774,6 +1755,12 @@ async connectedCallback(){
       const domain = ev.currentTarget.domain;
       if (domain === "light" && ev.currentTarget.area_id === "agibang_2") {
         void this._toggleHaedamLights(Boolean(ev.currentTarget.state));
+        return;
+      }
+      if (domain === "switch") {
+        const area = this.data.find(item => item.area.area_id === ev.currentTarget.area_id);
+        const active = area ? (this._entitiesByDomain(area.entities).switch || []).filter(entity => this._switchPowerActive(entity)) : [];
+        if (active.length) this._hass.callService("switch","turn_off",{entity_id:active.map(entity=>entity.entity_id)});
         return;
       }
       if (TOGGLE_DOMAINS.includes(domain)) {

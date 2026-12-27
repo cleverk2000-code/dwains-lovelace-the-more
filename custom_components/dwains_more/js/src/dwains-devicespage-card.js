@@ -302,6 +302,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                     }
 
                     const domain = computeDomain(entity.entity_id);
+                    if(domain==="switch"&&!["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active","switch.setagsil_plug_power_active"].includes(entity.entity_id))continue;
                     const stateObj = this._hass.states[entity.entity_id];
 
                     if(this.configuration['devices'][domain] && this.configuration['devices'][domain]['hidden']){
