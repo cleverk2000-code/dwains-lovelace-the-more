@@ -1499,7 +1499,38 @@ async connectedCallback(){
     _layoutHumidifierTarget(card,config){
  if(config?.type!=="custom:mini-humidifier"||!card||typeof config.entity!=="string"||!config.entity.startsWith("humidifier."))return card;
  const entity=config.entity, owner=this;
- const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:fit-content(59px) minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:hidden}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:normal!important}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
+ const modeLabel=value=>({
+  off:"끔",constanthumidity:"습도",humidity:"습도",auto:"자동",automatic:"자동",sleep:"수면",strong:"강",fav:"선호",favorite:"선호",level1:"1단계",level2:"2단계",level3:"3단계"
+ })[String(value??"").trim().toLowerCase().replace(/[\s_-]+/g,"")];
+ // Translate only display labels. Keep the integration's original mode values for every service call.
+ const popupKey=Symbol.for("dwains-more.humidifier-mode-labels");
+ if(!window[popupKey]){
+  window[popupKey]=true;
+  customElements.whenDefined("more-info-humidifier").then(()=>{
+   const proto=customElements.get("more-info-humidifier")?.prototype;
+   if(!proto)return;
+   const updated=proto.updated;
+   proto.updated=function(...args){
+    const result=updated?.apply(this,args);
+    const state=this.stateObj;
+    const modes=state?.attributes?.available_modes;
+    if(!state?.entity_id?.startsWith("humidifier.")||!Array.isArray(modes)||!modes.length)return result;
+    for(const menu of this.shadowRoot?.querySelectorAll("ha-control-select-menu")??[]){
+     const options=menu.options;
+     if(!Array.isArray(options)||options.length!==modes.length||!options.every(o=>modes.includes(o?.value)))continue;
+     let changed=false;
+     const localized=options.map(o=>{
+      const label=modeLabel(o.value);
+      if(!label||label===o.label)return o;
+      changed=true;return {...o,label};
+     });
+     if(changed)menu.options=localized;
+    }
+    return result;
+   };
+  }).catch(()=>{delete window[popupKey];});
+ }
+ const parentCss=".wrap:has(mh-target-humidity){display:grid!important;grid-template-columns:max-content minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}.wrap:has(mh-target-humidity) .entity__info__name_wrap,.wrap:has(mh-target-humidity) .ctl-wrap{display:contents!important}.wrap:has(mh-target-humidity) .entity__info__name{grid-column:1/3;grid-row:1;min-width:0;max-width:none}.wrap:has(mh-target-humidity) .entity__secondary_info{grid-column:1;grid-row:2;margin:0!important;display:flex!important;align-items:center!important;gap:3px;align-self:center;min-width:0;overflow:visible;white-space:nowrap}.wrap:has(mh-target-humidity) .entity__secondary_info__name{overflow:visible;white-space:nowrap;min-width:max-content;line-height:normal!important}.wrap:has(mh-target-humidity) .entity__secondary_info_icon{flex:none;align-self:center;margin:0!important}.wrap:has(mh-target-humidity) mh-target-humidity{grid-column:2;grid-row:2;min-width:0;width:100%;align-self:center}.wrap:has(mh-target-humidity) mh-power{grid-column:3;grid-row:1/3;align-self:center;margin:0 -5px 0 auto}";
  const childCss=".mh-target_humidifier.flex{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:5px;height:24px!important;min-width:0;width:100%;box-sizing:border-box}.mh-target_humidifier ha-slider,.mh-target_humidifier__state .state__value,.mh-target_humidifier__state .state__uom{display:none!important}.mh-target_humidifier__state{margin:0!important;flex:none;display:flex!important;align-items:center!important;height:24px!important;white-space:nowrap}.mh-target_humidifier__state ha-icon{margin:0!important;align-self:center}.dd-humidity-range{position:relative;display:block;height:24px;min-width:28px;flex:0 1 auto;width:var(--dd-humidity-range-width,100%);box-sizing:border-box;touch-action:none;user-select:none;cursor:pointer;outline:none;color:var(--primary-color,#03a9c7);isolation:isolate}.dd-humidity-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}.dd-humidity-range[aria-disabled=true]{opacity:.5;cursor:default}.dd-humidity-track{position:absolute;inset:50% 0 auto;height:4px;border-radius:4px;transform:translateY(-50%);background:var(--divider-color,#484848);pointer-events:none;overflow:hidden}.dd-humidity-fill{height:100%;width:var(--dd-humidity-pos,50%);background:currentColor;border-radius:4px}.dd-humidity-thumb{position:absolute;top:50%;left:0;width:22px;height:22px;transform:translateY(-50%);border-radius:50%;background:var(--primary-color,#03a9c7);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}";
  const add=(root,key,css)=>{
   if(!root||root.querySelector("style["+key+"]"))return;
@@ -1523,7 +1554,19 @@ async connectedCallback(){
   const refresh=()=>{
    const target=root.querySelector("mh-target-humidity"),tr=target?.shadowRoot,wrap=tr?.querySelector(".mh-target_humidifier");
    if(!wrap)return;
-   const mode=root.querySelector(".entity__secondary_info");const modeText=mode?.querySelector(".entity__secondary_info__name")?.textContent?.trim();if(mode&&modeText&&mode.title!==modeText)mode.title=modeText;
+   const mode=root.querySelector(".entity__secondary_info"),modeNode=mode?.querySelector(".entity__secondary_info__name");
+   if(modeNode){
+    const raw=modeNode.textContent.trim(),label=modeLabel(raw);
+    if(label&&label!==raw){
+     // Change the existing text node without removing the mini-humidifier's Lit markers.
+     const walker=document.createTreeWalker(modeNode,NodeFilter.SHOW_TEXT);
+     for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(node.textContent.trim()===raw){node.textContent=label;break;}
+     }
+    }
+    const displayed=label??raw;
+    if(mode.title!==displayed)mode.title=displayed;
+   }
    add(tr,"data-dd-humidifier-slider-row",childCss);
    let control=wrap.querySelector(".dd-humidity-range");
    if(!control){
@@ -1594,7 +1637,7 @@ async connectedCallback(){
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh();});};
   const child=()=>{const target=root.querySelector("mh-target-humidity");if(target?.updateComplete)Promise.resolve(target.updateComplete).then(schedule).catch(()=>{});schedule();};
-  child();new MutationObserver(child).observe(root,{childList:true,subtree:true});
+  child();new MutationObserver(child).observe(root,{childList:true,characterData:true,subtree:true});
  };
  apply();return card;
 }
