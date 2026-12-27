@@ -7,15 +7,21 @@ class DwainsDashboardLayout extends LitElement {
   constructor() {
     super();
     this._headerOwner = new LovelaceHeaderOwner();
+    this._compactTopChanged = () => this.toggleAttribute("compact-android-top", /Android/i.test(window.navigator.userAgent) && ["/dwains-more", "/dwains-more/home"].includes(window.location.pathname.replace(/\/$/, "")));
   }
 
   connectedCallback() {
     super.connectedCallback();
+    this._compactTopChanged();
+    window.addEventListener("location-changed", this._compactTopChanged);
+    window.addEventListener("popstate", this._compactTopChanged);
     this._headerOwner.connect(this);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    window.removeEventListener("location-changed", this._compactTopChanged);
+    window.removeEventListener("popstate", this._compactTopChanged);
     this._headerOwner.disconnect();
   }
 
@@ -36,6 +42,7 @@ class DwainsDashboardLayout extends LitElement {
         --dd-mobile-navigation-content-gap: 0.5rem;
         margin-top: calc(-1 * var(--dd-lovelace-header-offset, 0px));
       }
+      @media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px) - min(20px,calc(var(--safe-area-inset-top,0px) * .6)))}}
       #dwains_more {
         margin: 0 auto;
         font-family: "Open Sans", sans-serif;

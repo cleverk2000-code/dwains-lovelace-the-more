@@ -49,6 +49,7 @@
       const style = document.createElement("style");
       style.textContent =
         ':host{display:block;--dd-mobile-navigation-height:2.75rem;--dd-mobile-navigation-content-gap:0.5rem;margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px))}' +
+        "@media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px) - min(20px,calc(var(--safe-area-inset-top,0px) * .6)))}}" +
         '#dwains_navigation{position:sticky;top:0;z-index:8}' +
         '#dwains_more{margin:0 auto;font-family:"Open Sans",sans-serif;padding-top:10px;padding-bottom:50px}' +
         ":host([mobile-navigation]) #dwains_navigation{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:30}" +
@@ -63,13 +64,19 @@
       this._runtimeReady = this._ensureNavigation.bind(this);
       this._headerChanged = this._syncHeader.bind(this);
       this._headerRetries = 0;
+      this._compactTopChanged = () => this.toggleAttribute("compact-android-top", /Android/i.test(window.navigator.userAgent) && ["/dwains-more", "/dwains-more/home"].includes(window.location.pathname.replace(/\/$/, "")));
     }
     connectedCallback() {
+      this._compactTopChanged();
+      window.addEventListener("location-changed", this._compactTopChanged);
+      window.addEventListener("popstate", this._compactTopChanged);
       window.addEventListener("dwains-more-runtime-ready", this._runtimeReady);
       this._ensureNavigation();
       this._syncHeader();
     }
     disconnectedCallback() {
+      window.removeEventListener("location-changed", this._compactTopChanged);
+      window.removeEventListener("popstate", this._compactTopChanged);
       window.removeEventListener("dwains-more-runtime-ready", this._runtimeReady);
       clearTimeout(this._headerTimer);
       if (this._headerObserver) this._headerObserver.disconnect();
