@@ -3850,7 +3850,7 @@ async connectedCallback(){
 /* DD_MORE_INDEPENDENT_SCROLL_V1 */
 @media (orientation: landscape) and (min-width: 480px) {
   .dd-homepage-horizontal-scroll:has(> .dd-homepage-columns.dd-more-selected) {
-    height: calc(100dvh - var(--dd-more-nav-height, 5rem) - .5rem - 1px);
+    height: calc(100dvh - var(--dd-more-nav-height, 5rem) - .5rem - 1px - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
     min-height: 0; overflow: hidden;
   }
   .dd-homepage-columns.dd-more-selected {

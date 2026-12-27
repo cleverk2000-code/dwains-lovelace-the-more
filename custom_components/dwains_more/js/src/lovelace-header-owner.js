@@ -64,9 +64,10 @@ class LovelaceHeaderOwner {
         const headerRect = header.getBoundingClientRect?.();
         const headerHeight = headerRect?.height || header.offsetHeight || 0;
         if (headerHeight > 0) {
+          // Preserve the safe-area padding reserved by HA in its view container.
           this._owner?.style?.setProperty?.(
             "--dd-lovelace-header-offset",
-            `${headerHeight}px`,
+            `${Math.max(0, headerHeight - (parseFloat(getComputedStyle(header).paddingTop) || 0))}px`,
           );
         }
         header.style.display = "none";

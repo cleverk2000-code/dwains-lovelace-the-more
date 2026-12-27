@@ -107,7 +107,10 @@
         var headerRect = header.getBoundingClientRect && header.getBoundingClientRect();
         var headerHeight = headerRect && headerRect.height || header.offsetHeight || 0;
         if (headerHeight > 0) {
-          this.style.setProperty("--dd-lovelace-header-offset", headerHeight + "px");
+          // HA reserves the safe-area padding in its view container as well.
+          // Remove only the toolbar/tabs, not the system status-bar inset.
+          var safeTop = parseFloat(window.getComputedStyle(header).paddingTop) || 0;
+          this.style.setProperty("--dd-lovelace-header-offset", Math.max(0, headerHeight - safeTop) + "px");
         }
         header.style.display = "none";
         this._headerRetries = 0;
