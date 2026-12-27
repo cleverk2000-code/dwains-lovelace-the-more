@@ -1160,6 +1160,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
 	        _renderDeviceViewCards(data){
 	          const cards = this._filterUnavailableCards(data.cards);
               if(data.domain === 'fan' && !this.deviceViewEditMode) return this._renderFanGroups(data,cards);
+              if(data.domain === 'light' && !this.deviceViewEditMode) return this._renderLightGroups(data,cards);
 	          if(!this.deviceViewDisplayGrouped || data.domain == 'person' || data.domain == 'weather' || data.domain == 'alarm_control_panel'){
 	            cards.sort(function (x, y) {
 	              let a = x.sort_order,
@@ -1223,6 +1224,33 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
             </div>
             `;
           }
+        }
+        _renderLightGroups(data,cards) {
+          const order=["거실","주방","안방","해담이방","하늘이방","복도","세탁실"],rank=name=>{const i=order.indexOf(name);return i<0?order.length:i;};
+          const groups=new Map();
+          for(const card of cards){
+            const area=card.area?.name||"기타";
+            let name=this._entityDisplayName(card.entity)||this._hass.states[card.entity]?.attributes?.friendly_name||card.entity;
+            name=String(name).trim();
+            if(area!=="복도"){while(name.startsWith(area))name=name.slice(area.length).trim();}
+            name=name.replace(/전등/g,"").trim().replace(/\s+/g," ")||"조명";
+            if(!groups.has(area))groups.set(area,[]);
+            groups.get(area).push({entity:card.entity,name});
+          }
+          const rowRank=name=>{const m=name.match(/^조명\s*(\d+)$/);return m?Number(m[1]):name==="무드등"?50:name==="공부스탠드"?51:100;};
+          const cache=data.lightGroupCards ||= new Map();
+          return html`<div class="dd-light-groups" style="display:grid;gap:16px;">
+            ${[...groups].sort(([a],[b])=>rank(a)-rank(b)).map(([area,rows])=>{
+              const entities=rows.slice().sort((a,b)=>rowRank(a.name)-rowRank(b.name));
+              const title=area+" 조명",key=JSON.stringify(entities);
+              if(!cache.has(key))cache.set(key,attachDeferredCard({},()=>this.createCardElement2({type:"entities",show_header_toggle:false,entities})));
+              const card=cache.get(key);
+              return html`<ha-card data-light-group=${area} style="padding:16px 0 0;overflow:hidden;">
+                <div style="font-size:16px;line-height:24px;text-align:center;font-weight:400;">${title}</div>
+                <ddmore-dd-lazy-card style="--ha-card-border-width:0px;--ha-card-background:transparent;--ha-card-box-shadow:none;" .card=${card.card} .cardFactory=${card.cardFactory} .hass=${this._hass}></ddmore-dd-lazy-card>
+              </ha-card>`;
+            })}
+          </div>`;
         }
         _renderFanGroups(data,cards) {
           const specs=[["공기청정기",[["fan.zhimi_v6_cdc5_air_purifier","거실"],["fan.zhimi_mb5_ada5_air_purifier","안방"],["fan.zhimi_mp4_8606_air_purifier_2","해담이방"],["fan.zhimi_m1_9401_air_purifier","하늘이방"]]],["환기",[["fan.bestin_ventilation","환기"],["fan.kitchen_hood_ventilation_status","후드 연동 환기"]]]];

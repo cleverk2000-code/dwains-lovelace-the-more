@@ -710,7 +710,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
                 </ha-card>
                 `:""}
             </div>
-          `}_hideUnavailableEntitiesEnabled(){return!!(this.configuration&&this.configuration.homepage_header&&this.configuration.homepage_header.hide_unavailable_entities)}_filterUnavailableCards(e){return this.deviceViewEditMode||!this._hideUnavailableEntitiesEnabled()?e:e.filter(e=>{const t=this._hass.states[e.entity];return!(t&&"unavailable"===t.state)})}_renderDeviceViewCards(e){const t=this._filterUnavailableCards(e.cards);if(e.domain==='fan'&&!this.deviceViewEditMode)return this._renderFanGroups(e,t);if(this.deviceViewDisplayGrouped&&"person"!=e.domain&&"weather"!=e.domain&&"alarm_control_panel"!=e.domain){t.sort(function(e,t){let i=e.grouped_sort_order,a=t.grouped_sort_order;return i==a?0:i>a?1:-1});let e=t.reduce((e,t)=>(e[t.area.area_id]=[...e[t.area.area_id]||[],t],e),{}),i=Object.keys(e).sort((e,t)=>{let i=this.configuration.areas[e]&&this.configuration.areas[e].sort_order?this.configuration.areas[e]:1,a=this.configuration.areas[t]&&this.configuration.areas[t].sort_order?this.configuration.areas[t]:1;return i==a?0:i>a?1:-1});return l.qy`
+          `}_hideUnavailableEntitiesEnabled(){return!!(this.configuration&&this.configuration.homepage_header&&this.configuration.homepage_header.hide_unavailable_entities)}_filterUnavailableCards(e){return this.deviceViewEditMode||!this._hideUnavailableEntitiesEnabled()?e:e.filter(e=>{const t=this._hass.states[e.entity];return!(t&&"unavailable"===t.state)})}_renderDeviceViewCards(e){const t=this._filterUnavailableCards(e.cards);if(e.domain==='fan'&&!this.deviceViewEditMode)return this._renderFanGroups(e,t);if(e.domain==='light'&&!this.deviceViewEditMode)return this._renderLightGroups(e,t);if(this.deviceViewDisplayGrouped&&"person"!=e.domain&&"weather"!=e.domain&&"alarm_control_panel"!=e.domain){t.sort(function(e,t){let i=e.grouped_sort_order,a=t.grouped_sort_order;return i==a?0:i>a?1:-1});let e=t.reduce((e,t)=>(e[t.area.area_id]=[...e[t.area.area_id]||[],t],e),{}),i=Object.keys(e).sort((e,t)=>{let i=this.configuration.areas[e]&&this.configuration.areas[e].sort_order?this.configuration.areas[e]:1,a=this.configuration.areas[t]&&this.configuration.areas[t].sort_order?this.configuration.areas[t]:1;return i==a?0:i>a?1:-1});return l.qy`
             <div>
             ${i.map(t=>l.qy`
                 <div class="mb-5">
@@ -725,7 +725,33 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
 	            <div class="grid grid-flow-row-dense grid-cols-2 lg-grid-cols-3 xl-grid-cols-4 gap-4 sortable">
 	              ${t.map(e=>l.qy`${this._renderDeviceViewCard(e)}`)}
 	            </div>
-	            `}_renderFanGroups(data,cards) {
+	            `}_renderLightGroups(data,cards) {
+          const order=["거실","주방","안방","해담이방","하늘이방","복도","세탁실"],rank=name=>{const i=order.indexOf(name);return i<0?order.length:i;};
+          const groups=new Map();
+          for(const card of cards){
+            const area=card.area?.name||"기타";
+            let name=this._entityDisplayName(card.entity)||this._hass.states[card.entity]?.attributes?.friendly_name||card.entity;
+            name=String(name).trim();
+            if(area!=="복도"){while(name.startsWith(area))name=name.slice(area.length).trim();}
+            name=name.replace(/전등/g,"").trim().replace(/\s+/g," ")||"조명";
+            if(!groups.has(area))groups.set(area,[]);
+            groups.get(area).push({entity:card.entity,name});
+          }
+          const rowRank=name=>{const m=name.match(/^조명\s*(\d+)$/);return m?Number(m[1]):name==="무드등"?50:name==="공부스탠드"?51:100;};
+          const cache=data.lightGroupCards ||= new Map();
+          return l.qy`<div class="dd-light-groups" style="display:grid;gap:16px;">
+            ${[...groups].sort(([a],[b])=>rank(a)-rank(b)).map(([area,rows])=>{
+              const entities=rows.slice().sort((a,b)=>rowRank(a.name)-rowRank(b.name));
+              const title=area+" 조명",key=JSON.stringify(entities);
+              if(!cache.has(key))cache.set(key,S({},()=>this.createCardElement2({type:"entities",show_header_toggle:false,entities})));
+              const card=cache.get(key);
+              return l.qy`<ha-card data-light-group=${area} style="padding:16px 0 0;overflow:hidden;">
+                <div style="font-size:16px;line-height:24px;text-align:center;font-weight:400;">${title}</div>
+                <ddmore-dd-lazy-card style="--ha-card-border-width:0px;--ha-card-background:transparent;--ha-card-box-shadow:none;" .card=${card.card} .cardFactory=${card.cardFactory} .hass=${this._hass}></ddmore-dd-lazy-card>
+              </ha-card>`;
+            })}
+          </div>`;
+        }_renderFanGroups(data,cards) {
           const specs=[["공기청정기",[["fan.zhimi_v6_cdc5_air_purifier","거실"],["fan.zhimi_mb5_ada5_air_purifier","안방"],["fan.zhimi_mp4_8606_air_purifier_2","해담이방"],["fan.zhimi_m1_9401_air_purifier","하늘이방"]]],["환기",[["fan.bestin_ventilation","환기"],["fan.kitchen_hood_ventilation_status","후드 연동 환기"]]]];
           const seen=new Set(cards.map(c=>c.entity)),grouped=new Set(specs.flatMap(([,rows])=>rows.map(([id])=>id)));
           const cache=data.fanGroupCards ||= new Map();
