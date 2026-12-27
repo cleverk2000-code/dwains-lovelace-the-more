@@ -49,7 +49,7 @@
       const style = document.createElement("style");
       style.textContent =
         ':host{display:block;--dd-mobile-navigation-height:2.75rem;--dd-mobile-navigation-content-gap:0.5rem;margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px))}' +
-        "@media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px) - min(20px,calc(var(--safe-area-inset-top,0px) * .6)))}}" +
+        "@media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){--dd-overview-top-padding:4px}}" +
         '#dwains_navigation{position:sticky;top:0;z-index:8}' +
         '#dwains_more{margin:0 auto;font-family:"Open Sans",sans-serif;padding-top:10px;padding-bottom:50px}' +
         ":host([mobile-navigation]) #dwains_navigation{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:30}" +

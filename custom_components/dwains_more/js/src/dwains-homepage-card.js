@@ -3917,6 +3917,7 @@ async connectedCallback(){
 .dd-more-weather-clock span {font-size:.78rem;}
 .dd-more-weather-no-entity {grid-template-columns:1fr;}
 .dd-more-weather-no-clock {grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);}
+.dd-homepage-columns:not(.dd-more-selected) > .dd-more-overview.p-4 {padding-top:var(--dd-overview-top-padding,1rem);}
 .dd-more-home-summary .dd-more-alarm-row:not(:has(.area-button)) {display:none;}
 .dd-more-home-summary .dd-more-alarm-row {display:flex;margin-bottom:.3rem;}
 .dd-more-home-summary .dd-more-welcome:empty {display:none;}

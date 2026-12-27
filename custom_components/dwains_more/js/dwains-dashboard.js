@@ -560,7 +560,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
         --dd-mobile-navigation-content-gap: 0.5rem;
         margin-top: calc(-1 * var(--dd-lovelace-header-offset, 0px));
       }
-      @media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){margin-top:calc(-1 * var(--dd-lovelace-header-offset,0px) - min(20px,calc(var(--safe-area-inset-top,0px) * .6)))}}
+      @media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){--dd-overview-top-padding:4px}}
       #dwains_more {
         margin: 0 auto;
         font-family: "Open Sans", sans-serif;
@@ -6378,6 +6378,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
 .dd-more-weather-clock span {font-size:.78rem;}
 .dd-more-weather-no-entity {grid-template-columns:1fr;}
 .dd-more-weather-no-clock {grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);}
+.dd-homepage-columns:not(.dd-more-selected) > .dd-more-overview.p-4 {padding-top:var(--dd-overview-top-padding,1rem);}
 .dd-more-home-summary .dd-more-alarm-row:not(:has(.area-button)) {display:none;}
 .dd-more-home-summary .dd-more-alarm-row {display:flex;margin-bottom:.3rem;}
 .dd-more-home-summary .dd-more-welcome:empty {display:none;}
