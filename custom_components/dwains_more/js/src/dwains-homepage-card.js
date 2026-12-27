@@ -3873,7 +3873,7 @@ async connectedCallback(){
 /* DD_MORE_WEATHER_HEADER_V1 */
 .dd-more-weather-header {
  display:grid; grid-template-columns:minmax(8rem,max-content) minmax(0,1fr) minmax(7rem,max-content);
- align-items:center; gap:.75rem; padding:.7rem .85rem; margin:0 0 .5rem;
+ align-items:center; gap:.75rem; padding:.7rem .85rem; margin:0 0 var(--dd-weather-summary-gap,.5rem);
  background:var(--dd-subtle-surface,var(--ha-card-background,var(--card-background-color)));
  border-radius:var(--dd-subtle-radius,var(--ha-card-border-radius,12px));
  box-shadow:var(--dd-subtle-shadow,none); color:var(--primary-text-color); box-sizing:border-box;

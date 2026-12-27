@@ -42,7 +42,7 @@ class DwainsDashboardLayout extends LitElement {
         --dd-mobile-navigation-content-gap: 0.5rem;
         margin-top: calc(-1 * var(--dd-lovelace-header-offset, 0px));
       }
-      @media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){--dd-overview-top-padding:4px}}
+      @media (orientation:portrait) and (max-width:768px){:host([compact-android-top]){--dd-overview-top-padding:4px;--dd-weather-summary-gap:5px}}
       #dwains_more {
         margin: 0 auto;
         font-family: "Open Sans", sans-serif;
