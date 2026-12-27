@@ -1230,14 +1230,14 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
           const groups=new Map();
           for(const card of cards){
             const area=card.area?.name||"기타";
-            let name=this._entityDisplayName(card.entity)||this._hass.states[card.entity]?.attributes?.friendly_name||card.entity;
+            let name=({"light.hwajangdaedeureseurum_switch":"화장대","light.hwajangdaedeureseurum_switch_2":"드레스룸","light.anbanghwajangsiljeondeung_switch":"화장실 1","light.anbanghwajangsiljeondeung_switch_2":"화장실 2","light.bogdo_hwajangsiljeondeung_switch":"화장실 1","light.bogdo_hwajangsiljeondeung_switch_2":"화장실 2"})[card.entity]||this._entityDisplayName(card.entity)||this._hass.states[card.entity]?.attributes?.friendly_name||card.entity;
             name=String(name).trim();
             if(area!=="복도"){while(name.startsWith(area))name=name.slice(area.length).trim();}
             name=name.replace(/전등/g,"").trim().replace(/\s+/g," ")||"조명";
             if(!groups.has(area))groups.set(area,[]);
             groups.get(area).push({entity:card.entity,name});
           }
-          const rowRank=name=>{const m=name.match(/^조명\s*(\d+)$/);return m?Number(m[1]):name==="무드등"?50:name==="공부스탠드"?51:100;};
+          const rowRank=name=>{const m=name.match(/^조명\s*(\d+)$/);return name==="조명"?0:m?Number(m[1]):name==="간접등"?40:name==="무드등"?50:name==="공부스탠드"?51:100;};
           const cache=data.lightGroupCards ||= new Map();
           return html`<div class="dd-light-groups" style="display:grid;gap:16px;">
             ${[...groups].sort(([a],[b])=>rank(a)-rank(b)).map(([area,rows])=>{
