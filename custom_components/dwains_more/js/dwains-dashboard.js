@@ -5301,8 +5301,8 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
     }
 
     _renderAreaButton(e){const t=this._entitiesByDomain(e.entities),i=[];d.Xt.forEach(e=>{e in t&&this._areaSensorDeviceClasses().forEach(a=>{if(t[e].some(e=>e.attributes.device_class===a)){const r=this._average(t,e,a);r&&i.push(r)}})}),i.push(...this._areaBinarySensorValues(e.area));const ddMotionIds=new Set([...(this.entitiesByAreaId?.get(e.area.area_id)||[]).map(entry=>entry.entity_id),...(e.entities||[])]),ddMotionEntities=[...ddMotionIds].map(id=>this._hass.states[id]).filter(entity=>entity?.entity_id?.startsWith("binary_sensor.")&&(["motion","occupancy","presence","moving"].includes(entity.attributes?.device_class)||/(motion|occupancy|presence|jaesil|dongche)/i.test(entity.entity_id))),ddIsHallway=e.area.name?.trim()==="복도"||e.area.area_id==="bogdo",ddHallMotion=this._hass.states["binary_sensor.bogdo_bogdomosyeonsenseo_motion"];ddIsHallway&&ddHallMotion&&!ddMotionEntities.some(entity=>entity.entity_id===ddHallMotion.entity_id)&&ddMotionEntities.push(ddHallMotion);const ddMotionActive=ddMotionEntities.some(entity=>entity.state==="on");const ddAqiValue = this._roomAqiValue(ddMotionIds);
-      const ddAqiBadge = ddAqiValue === null ? '' : n.qy`
-        <span class="info-badge room-aqi-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
+      const ddAqiInline = ddAqiValue === null ? '' : n.qy`
+        <span class="room-title-aqi"
           style=${`color: ${this._roomAqiColor(ddAqiValue)};`}
           title=${`AQI ${ddAqiValue}`} aria-label=${`AQI ${ddAqiValue}`}>${ddAqiValue}</span>`;
       const a=this.configuration.areas?this.configuration.areas[e.area.area_id]:void 0,r=a&&a.hide_icon?"":a&&a.icon||e.area.icon||"mdi:texture-box";return n.qy`
@@ -5326,7 +5326,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
                 `:""}
               </div>
               <div class="w-full">
-                <h3 class="font-semibold text-lg">${e.area.name}</h3>
+                <h3 class="font-semibold text-lg ${ddAqiValue === null ? '' : 'room-title-with-aqi'}">${ddAqiValue === null ? e.area.name : n.qy`<span class="room-title-label">${e.area.name}</span>${ddAqiInline}`}</h3>
                 ${i.length?n.qy`
                     <div
                       class="sensors text-gray"
@@ -5355,10 +5355,6 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
                       .icon=${d.qJ[domain][on ? 'on' : 'off']}></ha-icon>
                     ${on}
                   </span>` : '';
-                if (domain === 'fan' && ddAqiValue !== null) {
-                  return visible ? n.qy`<div class="room-fan-aqi-pair">${badge}${ddAqiBadge}</div><br>`
-                    : n.qy`${ddAqiBadge}<br>`;
-                }
                 return visible ? n.qy`${badge}<br>` : '';
               })}
               ${["climate","humidifier"].map(i=>{
@@ -6085,6 +6081,18 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
         .dd-more-room-card .dd-more-room-main > .ha-icon { width: 100%; height: 3.5rem; display: flex; align-items: center; justify-content: flex-start; }
         .dd-more-room-card .dd-more-room-main > .ha-icon > ha-icon { width: 3rem !important; height: 3rem !important; margin: 0 !important; }
         .dd-more-room-card h3 { margin: 0 0 .2rem !important; overflow-wrap: anywhere; }
+        /* DD_MORE_AQI_TITLE_V1: same live value/color, no badge chrome. */
+        .dd-more-room-card h3.room-title-with-aqi {
+          display: flex; align-items: baseline; min-width: 0; column-gap: 1em; column-gap: 1ic;
+        }
+        .room-title-with-aqi .room-title-label { min-width: 0; overflow-wrap: anywhere; }
+        .room-title-with-aqi .room-title-aqi {
+          flex: none; font-size: .77em; font-weight: 700; font-variant-numeric: tabular-nums;
+          white-space: nowrap; position: relative; top: .05em; background: none; border: 0; padding: 0;
+        }
+        @media (orientation: portrait) {
+          .dd-more-room-card .info.room-aqi-info { padding-bottom: 1.47rem; }
+        }
         .dd-more-room-card .sensors { display: block !important; max-height: none !important; overflow: visible !important; white-space: normal; font-size: .85rem !important; }
         .dd-more-room-card .info, .dd-more-room-card .info.room-aqi-info {
           position: static !important; inset: auto !important; display: grid !important;

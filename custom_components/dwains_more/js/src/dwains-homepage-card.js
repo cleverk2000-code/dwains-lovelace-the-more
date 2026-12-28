@@ -2511,8 +2511,8 @@ async connectedCallback(){
       const ddMotionActive = ddMotionEntities.some((entity) => entity.state === 'on');
 
       const ddAqiValue = this._roomAqiValue(ddMotionIds);
-      const ddAqiBadge = ddAqiValue === null ? '' : html`
-        <span class="info-badge room-aqi-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
+      const ddAqiInline = ddAqiValue === null ? '' : html`
+        <span class="room-title-aqi"
           style=${`color: ${this._roomAqiColor(ddAqiValue)};`}
           title=${`AQI ${ddAqiValue}`} aria-label=${`AQI ${ddAqiValue}`}>${ddAqiValue}</span>`;
       const configuredArea = this.configuration['areas']
@@ -2544,7 +2544,7 @@ async connectedCallback(){
                 ` : ""}
               </div>
               <div class="w-full">
-                <h3 class="font-semibold text-lg">${data.area.name}</h3>
+                <h3 class="font-semibold text-lg ${ddAqiValue === null ? '' : 'room-title-with-aqi'}">${ddAqiValue === null ? data.area.name : html`<span class="room-title-label">${data.area.name}</span>${ddAqiInline}`}</h3>
                 ${sensors.length
                   ? html`
                     <div
@@ -2576,10 +2576,6 @@ async connectedCallback(){
                       .icon=${DOMAIN_STATE_ICONS[domain][on ? 'on' : 'off']}></ha-icon>
                     ${on}
                   </span>` : '';
-                if (domain === 'fan' && ddAqiValue !== null) {
-                  return visible ? html`<div class="room-fan-aqi-pair">${badge}${ddAqiBadge}</div><br>`
-                    : html`${ddAqiBadge}<br>`;
-                }
                 return visible ? html`${badge}<br>` : '';
               })}
               ${['climate', 'humidifier'].map((domain) => {
@@ -3590,6 +3586,18 @@ async connectedCallback(){
         .dd-more-room-card .dd-more-room-main > .ha-icon { width: 100%; height: 3.5rem; display: flex; align-items: center; justify-content: flex-start; }
         .dd-more-room-card .dd-more-room-main > .ha-icon > ha-icon { width: 3rem !important; height: 3rem !important; margin: 0 !important; }
         .dd-more-room-card h3 { margin: 0 0 .2rem !important; overflow-wrap: anywhere; }
+        /* DD_MORE_AQI_TITLE_V1: same live value/color, no badge chrome. */
+        .dd-more-room-card h3.room-title-with-aqi {
+          display: flex; align-items: baseline; min-width: 0; column-gap: 1em; column-gap: 1ic;
+        }
+        .room-title-with-aqi .room-title-label { min-width: 0; overflow-wrap: anywhere; }
+        .room-title-with-aqi .room-title-aqi {
+          flex: none; font-size: .77em; font-weight: 700; font-variant-numeric: tabular-nums;
+          white-space: nowrap; position: relative; top: .05em; background: none; border: 0; padding: 0;
+        }
+        @media (orientation: portrait) {
+          .dd-more-room-card .info.room-aqi-info { padding-bottom: 1.47rem; }
+        }
         .dd-more-room-card .sensors { display: block !important; max-height: none !important; overflow: visible !important; white-space: normal; font-size: .85rem !important; }
         .dd-more-room-card .info, .dd-more-room-card .info.room-aqi-info {
           position: static !important; inset: auto !important; display: grid !important;
