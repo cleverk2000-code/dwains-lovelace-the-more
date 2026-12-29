@@ -3586,7 +3586,7 @@ async connectedCallback(){
         .dd-more-room-card .sensors.room-sensor-with-aqi {
           display: grid !important; grid-template-columns: minmax(0,1fr) max-content;
           align-items: baseline; column-gap: .32em; width: min(calc(76cqw - .65rem), 7.8rem);
-          font-size: clamp(.65rem, 7.6cqw, .85rem) !important; white-space: nowrap !important;
+          font-size: .85rem !important; white-space: nowrap !important;
         }
         .room-sensor-with-aqi .room-sensor-readings { display: block; min-width: 0; white-space: nowrap; }
         .room-sensor-with-aqi .room-sensor-aqi {
