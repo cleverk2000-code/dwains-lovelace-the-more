@@ -3586,9 +3586,16 @@ async connectedCallback(){
         .dd-more-room-card .dd-more-room-main > .ha-icon { width: 100%; height: 3.5rem; display: flex; align-items: center; justify-content: flex-start; }
         .dd-more-room-card .dd-more-room-main > .ha-icon > ha-icon { width: 3rem !important; height: 3rem !important; margin: 0 !important; }
         .dd-more-room-card h3 { margin: 0 0 .2rem !important; overflow-wrap: anywhere; }
-        /* DD_MORE_AQI_TITLE_V1: same live value/color, no badge chrome. */
+        /* DD_MORE_AQI_TITLE_V2: fixed right edge at two-thirds of the room card. */
+        .dd-overview-grid > [data-area-id] { container-type: inline-size; }
         .dd-more-room-card h3.room-title-with-aqi {
-          display: flex; align-items: baseline; min-width: 0; column-gap: 1em; column-gap: 1ic;
+          display: flex; align-items: baseline; justify-content: space-between; min-width: 0;
+          width: min(100%, calc(66.6667cqw - .65rem)); column-gap: .2em;
+        }
+        @media (orientation: landscape) and (min-width: 480px) {
+          .dd-more-selected .dd-more-room-card h3.room-title-with-aqi {
+            width: min(100%, calc(66.6667cqw - .45rem));
+          }
         }
         .room-title-with-aqi .room-title-label { min-width: 0; overflow-wrap: anywhere; }
         .room-title-with-aqi .room-title-aqi {
