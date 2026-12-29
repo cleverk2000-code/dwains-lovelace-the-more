@@ -7,14 +7,14 @@ const root=path.join(__dirname,'..','custom_components','dwains_more','js');
   const page=await browser.newPage();
   for(const file of ['src/dwains-homepage-card.js','dwains-dashboard.js']){
    const src=fs.readFileSync(path.join(root,file),'utf8');
-   const css=src.slice(src.indexOf('/* DD_MORE_AQI_TITLE_V2:'),src.indexOf('@media (orientation: portrait)',src.indexOf('/* DD_MORE_AQI_TITLE_V2:')));
-   for(const width of [164,174,220,280]){
-    const rooms=[['거실','6'],['안방','28'],['해담이방','22'],['하늘이방','53']];
-    await page.setContent('<style>html{font-size:16px}body{font:18px sans-serif}.dd-overview-grid{display:grid;grid-template-columns:repeat(2,'+width+'px);gap:16px}.dd-more-room-card{box-sizing:border-box;width:100%;padding:.65rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem}.room-title-with-aqi{margin:0;font-size:18px}.dd-more-room-main{min-width:0}.info{width:28px}'+css+'</style><div class="dd-overview-grid">'+rooms.map(([name,val])=>'<div data-area-id="room"><div class="dd-more-room-card"><div class="dd-more-room-main"><h3 class="room-title-with-aqi"><span class="room-title-label">'+name+'</span><span class="room-title-aqi">'+val+'</span></h3></div><div class="info"></div></div></div>').join('')+'</div>');
-    const positions=await page.locator('.dd-more-room-card').evaluateAll(cards=>cards.map(card=>{const c=card.getBoundingClientRect(),n=card.querySelector('.room-title-aqi').getBoundingClientRect(),l=card.querySelector('.room-title-label').getBoundingClientRect();return {ratio:(n.right-c.left)/c.width,gap:n.left-l.right}}));
-    assert(positions.every(p=>Math.abs(p.ratio-2/3)<.005&&p.gap>=0),file+' '+width+' '+JSON.stringify(positions));
+   const css=src.slice(src.indexOf('/* DD_MORE_AQI_SENSOR_V3:'),src.indexOf('@media (orientation: portrait)',src.indexOf('/* DD_MORE_AQI_SENSOR_V3:')));
+   for(const width of [152,164,174,220]){
+    const rooms=[['거실','6','20.1°C - 46%'],['안방','28','19.9°C - 45.3%'],['해담이방','22','20°C - 52.5%'],['하늘이방','53','18.8°C - 47.5%']];
+    await page.setContent('<style>html{font-size:16px}body{font:18px sans-serif}.dd-overview-grid{display:grid;grid-template-columns:repeat(2,'+width+'px);gap:16px}.dd-more-room-card{box-sizing:border-box;width:100%;padding:.65rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem}.dd-more-room-main{min-width:0}.info{width:28px}'+css+'</style><div class="dd-overview-grid">'+rooms.map(([name,val,reading])=>'<div data-area-id="room"><div class="dd-more-room-card"><div class="dd-more-room-main"><h3>'+name+'</h3><div class="sensors room-sensor-with-aqi"><span class="room-sensor-readings">'+reading+'</span><span class="room-sensor-aqi">'+val+'</span></div></div><div class="info"></div></div></div>').join('')+'</div>');
+    const positions=await page.locator('.dd-more-room-card').evaluateAll(cards=>cards.map(card=>{const c=card.getBoundingClientRect(),n=card.querySelector('.room-sensor-aqi').getBoundingClientRect(),l=card.querySelector('.room-sensor-readings'),r=document.createRange();r.selectNodeContents(l);const b=r.getBoundingClientRect();return {ratio:(n.right-c.left)/c.width,gap:n.left-b.right,overlap:Math.abs(n.bottom-b.bottom)}}));
+    assert(positions.every(p=>Math.abs(p.ratio-Math.min(.76,(7.8*16+.65*16)/width))<.005&&p.gap>=0&&p.overlap<3),file+' '+width+' '+JSON.stringify(positions));
    }
   }
-  console.log('32 room alignment fixtures passed, exact 2/3 width and no label overlap');
+  console.log('32 room alignment fixtures passed, fixed compact column and no sensor overlap');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
