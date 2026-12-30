@@ -8,7 +8,8 @@
   const devices = {
     "switch.anbang_mat_power_active": ["switch.mein_cimsil_anbang_peulreogeu_socket","sensor.mein_cimsil_anbang_peulreogeu_power"],
     "switch.haneulibang_mat_power_active": ["switch.haneulibang_haneulibang_peulreogeu_socket","sensor.haneulibang_haneulibang_peulreogeu_power"],
-    "switch.setagsil_plug_power_active": ["switch.zigbee_switch_switch_2","sensor.zigbee_switch_power_2"]
+    "switch.setagsil_plug_power_active": ["switch.zigbee_switch_switch_2","sensor.zigbee_switch_power_2"],
+    "switch.setagsil_washer_power_active": ["switch.setaggi_switch","sensor.setaggi_power"]
   };
   class DDMoreDualPlugCard extends HTMLElement {
     constructor() {

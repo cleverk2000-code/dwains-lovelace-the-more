@@ -370,7 +370,7 @@ class DwainsHouseInformationCard extends LitElement {
                 popUp(translateEngine(this._hass, 'device.' + domain), {
                     type: "custom:ddmore-dwains-house-information-more-info-card",
                     domain: domain,
-                    entities: domain === 'switch' ? entities.filter(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active","switch.setagsil_plug_power_active"].includes(entity.entity_id)) : entities,
+                    entities: domain === 'switch' ? entities.filter(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active","switch.setagsil_plug_power_active","switch.setagsil_washer_power_active"].includes(entity.entity_id)) : entities,
                     deviceClass: domain === 'climate' ? '' : deviceClass,
                     configuration: this.configuration,
                 }, true, '');
@@ -399,6 +399,8 @@ class DwainsHouseInformationCard extends LitElement {
 
     _switchPowerActive(entity){
  const id=entity?.entity_id;
+ // Washer tracks cycle hysteresis in HA; don't reapply the instantaneous W threshold.
+ if(id==="switch.setagsil_washer_power_active")return entity.state==="on";
  const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power","switch.setagsil_plug_power_active":"sensor.zigbee_switch_power_2"};
  if(!Object.prototype.hasOwnProperty.call(exact,id)||entity.state!=="on")return false;
  const sensor=this._hass?.states?.[exact[id]], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
