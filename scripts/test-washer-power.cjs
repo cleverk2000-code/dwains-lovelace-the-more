@@ -1,6 +1,6 @@
 const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/strict"), path=require("node:path");
 const root=path.join(__dirname,"..","custom_components","dwains_more","js");
-const washer="binary_sensor.setagsil_washer_running",food="binary_sensor.setagsil_food_disposer_running";
+const washer="binary_sensor.setagsil_washer_running",food="binary_sensor.setagsil_food_disposer_running",dryer="binary_sensor.setagsil_dryer_running";
 const legacy=["switch.setagsil_washer_power_active","switch.setagsil_plug_power_active"];
 for(const f of ["src/dwains-homepage-card.js","src/dwains-house-information-card.js","dwains-dashboard.js"]){
  const src=fs.readFileSync(path.join(root,f),"utf8");
@@ -9,7 +9,7 @@ for(const f of ["src/dwains-homepage-card.js","src/dwains-house-information-card
  for(const match of funcs){
   const test=vm.runInNewContext("(function(entity){"+match[1]+"})");
   const ctx={_hass:{states:{}}};
-  for(const id of [washer,food]){
+  for(const id of [washer,food,dryer]){
    assert.equal(test.call(ctx,{entity_id:id,state:"on"}),true);
    for(const state of ["off","unavailable","unknown"]) assert.equal(test.call(ctx,{entity_id:id,state}),false);
   }
@@ -22,18 +22,18 @@ for(const f of ["src/dwains-homepage-card.js","src/dwains-house-information-card
   const finish=src.indexOf("_centerRoomGroupTitle(",begin);
   assert(begin>=0&&finish>begin);
   const method=src.slice(begin,finish).trim();
-  const g=()=>({binary_sensor:[{entity_id:washer},{entity_id:food}],switch:[]});
+  const g=()=>({binary_sensor:[{entity_id:washer},{entity_id:food},{entity_id:dryer}],switch:[]});
   const env={f:g,groupEntityStatesByDomain:g,d:{Zz:[],Xt:[],Ti:[],K5:[],ge:[],R9:[],gJ:[]},TOGGLE_DOMAINS:[],SENSOR_DOMAINS:[],ALERT_DOMAINS:[],COVER_DOMAINS:[],CLIMATE_DOMAINS:[],OTHER_DOMAINS:[],DEVICE_CLASSES:{}};
   const obj=vm.runInNewContext("(new class {"+method+"})",env);
-  obj._hass={states:{[washer]:{entity_id:washer,state:"off"},[food]:{entity_id:food,state:"on"}}};
+  obj._hass={states:{[washer]:{entity_id:washer,state:"off"},[food]:{entity_id:food,state:"on"},[dryer]:{entity_id:dryer,state:"on"}}};
   obj.configuration={entities:{}};obj._areaSensorDeviceClasses=()=>[];
-  const both=obj._entitiesByDomain(new Set([washer,food]));
-  assert.equal(both.switch.length,2);
+  const both=obj._entitiesByDomain(new Set([washer,food,dryer]));
+  assert.equal(both.switch.length,3);
   assert.equal(both.binary_sensor.length,0);
-  assert.equal(both.switch.filter(x=>x.state==="on").length,1);
+  assert.equal(both.switch.filter(x=>x.state==="on").length,2);
   assert.equal(obj._entitiesByDomain(new Set()).switch.length,0);
   obj.configuration.entities[food]={excluded:true};
-  assert.equal(obj._entitiesByDomain(new Set([washer,food])).switch.length,1);
+  assert.equal(obj._entitiesByDomain(new Set([washer,food,dryer])).switch.length,2);
   assert(src.includes('entity.entity_id.startsWith("switch.")')&&src.includes("this._switchPowerActive(entity)"));
  }
 }

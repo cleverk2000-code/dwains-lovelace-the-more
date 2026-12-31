@@ -318,7 +318,7 @@ class DwainsHouseInformationCard extends LitElement {
 
                             if (!disableEntity && !excludeEntity && !hideEntity) {
                                 const friendlyName = this._entityDisplayName(entity.entity_id, entity);
-                                const domain = ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(entity.entity_id) ? "switch" : computeDomain(entity.entity_id);
+                                const domain = ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(entity.entity_id) ? "switch" : computeDomain(entity.entity_id);
 
                                 if (
                                     !TOGGLE_DOMAINS.includes(domain) &&
@@ -400,7 +400,7 @@ class DwainsHouseInformationCard extends LitElement {
     _switchPowerActive(entity){
  const id=entity?.entity_id;
  // Read-only appliance status is calculated by HA, not the relay.
- if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(id))return entity.state==="on";
+ if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(id))return entity.state==="on";
  const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power"};
  if(!Object.prototype.hasOwnProperty.call(exact,id)||entity.state!=="on")return false;
  const sensor=this._hass?.states?.[exact[id]], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;

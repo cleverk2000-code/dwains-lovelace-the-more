@@ -1287,7 +1287,7 @@ async connectedCallback(){
     _switchPowerActive(entity){
  const id=entity?.entity_id;
  // Read-only appliance status is calculated by HA, not the relay.
- if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(id))return entity.state==="on";
+ if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(id))return entity.state==="on";
  const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power"};
  if(!Object.prototype.hasOwnProperty.call(exact,id)||entity.state!=="on")return false;
  const sensor=this._hass?.states?.[exact[id]], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
@@ -1462,13 +1462,13 @@ async connectedCallback(){
         sensorDeviceClasses: this._areaSensorDeviceClasses(),
       });
       const candidates=new Set(entities||[]);
-      for(const id of ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"]){
+      for(const id of ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"]){
         const state=this._hass.states[id],config=this.configuration?.entities?.[id];
         if(!candidates.has(id)||!state||config?.disabled||config?.excluded||config?.hidden)continue;
         const bucket=groups.switch||(groups.switch=[]);
         if(!bucket.some(e=>e.entity_id===id))bucket.push(state);
       }
-      if(groups.binary_sensor)groups.binary_sensor=groups.binary_sensor.filter(e=>!["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(e.entity_id));
+      if(groups.binary_sensor)groups.binary_sensor=groups.binary_sensor.filter(e=>!["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(e.entity_id));
       return groups;
     }
 

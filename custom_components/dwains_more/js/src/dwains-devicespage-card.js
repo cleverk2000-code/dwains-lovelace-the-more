@@ -302,7 +302,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                     }
 
                     const domain = computeDomain(entity.entity_id);
-                    if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(entity.entity_id))continue;
+                    if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(entity.entity_id))continue;
                     if(domain==="switch"&&!["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id))continue;
                     const stateObj = this._hass.states[entity.entity_id];
 
