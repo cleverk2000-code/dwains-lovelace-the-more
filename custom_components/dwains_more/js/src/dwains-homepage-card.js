@@ -1286,9 +1286,9 @@ async connectedCallback(){
 
     _switchPowerActive(entity){
  const id=entity?.entity_id;
- // Washer tracks cycle hysteresis in HA; don't reapply the instantaneous W threshold.
- if(id==="switch.setagsil_washer_power_active")return entity.state==="on";
- const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power","switch.setagsil_plug_power_active":"sensor.zigbee_switch_power_2"};
+ // Read-only appliance status is calculated by HA, not the relay.
+ if(["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(id))return entity.state==="on";
+ const exact={"switch.anbang_mat_power_active":"sensor.mein_cimsil_anbang_peulreogeu_power","switch.haneulibang_mat_power_active":"sensor.haneulibang_haneulibang_peulreogeu_power"};
  if(!Object.prototype.hasOwnProperty.call(exact,id)||entity.state!=="on")return false;
  const sensor=this._hass?.states?.[exact[id]], raw=sensor?.state, unit=sensor?.attributes?.unit_of_measurement;
  if((typeof raw!=="string"&&typeof raw!=="number")||String(raw).trim()===""||!["W","kW"].includes(unit))return false;
@@ -1447,7 +1447,7 @@ async connectedCallback(){
     }
 
     _entitiesByDomain(entities){
-      return groupEntityStatesByDomain(entities, {
+      const groups=groupEntityStatesByDomain(entities, {
         states: this._hass.states,
         excludedEntities: this.configuration.entities,
         domainGroups: {
@@ -1461,6 +1461,15 @@ async connectedCallback(){
         deviceClasses: DEVICE_CLASSES,
         sensorDeviceClasses: this._areaSensorDeviceClasses(),
       });
+      const candidates=new Set(entities||[]);
+      for(const id of ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"]){
+        const state=this._hass.states[id],config=this.configuration?.entities?.[id];
+        if(!candidates.has(id)||!state||config?.disabled||config?.excluded||config?.hidden)continue;
+        const bucket=groups.switch||(groups.switch=[]);
+        if(!bucket.some(e=>e.entity_id===id))bucket.push(state);
+      }
+      if(groups.binary_sensor)groups.binary_sensor=groups.binary_sensor.filter(e=>!["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"].includes(e.entity_id));
+      return groups;
     }
 
     _centerRoomGroupTitle(card,config){
@@ -1761,7 +1770,7 @@ async connectedCallback(){
       }
       if (domain === "switch") {
         const area = this.data.find(item => item.area.area_id === ev.currentTarget.area_id);
-        const active = area ? (this._entitiesByDomain(area.entities).switch || []).filter(entity => this._switchPowerActive(entity)) : [];
+        const active = area ? (this._entitiesByDomain(area.entities).switch || []).filter(entity => entity.entity_id.startsWith("switch.") && this._switchPowerActive(entity)) : [];
         if (active.length) this._hass.callService("switch","turn_off",{entity_id:active.map(entity=>entity.entity_id)});
         return;
       }

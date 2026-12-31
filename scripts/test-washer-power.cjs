@@ -1,30 +1,45 @@
-const fs = require('node:fs');
-const assert = require('node:assert/strict');
-const path = require('node:path');
-const root = path.join(__dirname,'../custom_components/dwains_more/js');
-const washer='switch.setagsil_washer_power_active';
-const food='switch.setagsil_plug_power_active';
-for(const file of ['src/dwains-homepage-card.js','src/dwains-house-information-card.js','dwains-dashboard.js']){
-  const s=fs.readFileSync(path.join(root,file),'utf8');
-  const funcs=[...s.matchAll(/_switchPowerActive\(entity\)\{([\s\S]*?)\n\}/g)];
-  assert.equal(funcs.length,file==='dwains-dashboard.js'?2:1);
-  for(const f of funcs){
-    const fn=Function('entity',f[1]);
-    const context={_hass:{states:{'sensor.zigbee_switch_power_2':{state:'2.9',attributes:{unit_of_measurement:'W'}},'sensor.setaggi_power':{state:'0',attributes:{unit_of_measurement:'W'}}}}};
-    assert.equal(fn.call(context,{entity_id:washer,state:'on'}),true);
-    assert.equal(fn.call(context,{entity_id:washer,state:'off'}),false);
-    assert.equal(fn.call(context,{entity_id:washer,state:'unavailable'}),false);
-    assert.equal(fn.call(context,{entity_id:food,state:'on'}),false);
-    context._hass.states['sensor.zigbee_switch_power_2'].state='3';
-    assert.equal(fn.call(context,{entity_id:food,state:'on'}),true);
+const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/strict"), path=require("node:path");
+const root=path.join(__dirname,"..","custom_components","dwains_more","js");
+const washer="binary_sensor.setagsil_washer_running",food="binary_sensor.setagsil_food_disposer_running";
+const legacy=["switch.setagsil_washer_power_active","switch.setagsil_plug_power_active"];
+for(const f of ["src/dwains-homepage-card.js","src/dwains-house-information-card.js","dwains-dashboard.js"]){
+ const src=fs.readFileSync(path.join(root,f),"utf8");
+ const funcs=[...src.matchAll(/_switchPowerActive\(entity\)\{([\s\S]*?)\n\}/g)];
+ assert(funcs.length,f);
+ for(const match of funcs){
+  const test=vm.runInNewContext("(function(entity){"+match[1]+"})");
+  const ctx={_hass:{states:{}}};
+  for(const id of [washer,food]){
+   assert.equal(test.call(ctx,{entity_id:id,state:"on"}),true);
+   for(const state of ["off","unavailable","unknown"]) assert.equal(test.call(ctx,{entity_id:id,state}),false);
   }
+  for(const id of legacy)assert.equal(test.call(ctx,{entity_id:id,state:"on"}),false);
+ }
+ if(f.includes("homepage")||f==="dwains-dashboard.js"){
+  const a=src.indexOf("_entitiesByDomain(",src.indexOf("_roomDomainEntities("));
+  // Locate actual method, not its call sites.
+  const begin=src.indexOf(f==="dwains-dashboard.js"?"_entitiesByDomain(e){":"_entitiesByDomain(entities){");
+  const finish=src.indexOf("_centerRoomGroupTitle(",begin);
+  assert(begin>=0&&finish>begin);
+  const method=src.slice(begin,finish).trim();
+  const g=()=>({binary_sensor:[{entity_id:washer},{entity_id:food}],switch:[]});
+  const env={f:g,groupEntityStatesByDomain:g,d:{Zz:[],Xt:[],Ti:[],K5:[],ge:[],R9:[],gJ:[]},TOGGLE_DOMAINS:[],SENSOR_DOMAINS:[],ALERT_DOMAINS:[],COVER_DOMAINS:[],CLIMATE_DOMAINS:[],OTHER_DOMAINS:[],DEVICE_CLASSES:{}};
+  const obj=vm.runInNewContext("(new class {"+method+"})",env);
+  obj._hass={states:{[washer]:{entity_id:washer,state:"off"},[food]:{entity_id:food,state:"on"}}};
+  obj.configuration={entities:{}};obj._areaSensorDeviceClasses=()=>[];
+  const both=obj._entitiesByDomain(new Set([washer,food]));
+  assert.equal(both.switch.length,2);
+  assert.equal(both.binary_sensor.length,0);
+  assert.equal(both.switch.filter(x=>x.state==="on").length,1);
+  assert.equal(obj._entitiesByDomain(new Set()).switch.length,0);
+  obj.configuration.entities[food]={excluded:true};
+  assert.equal(obj._entitiesByDomain(new Set([washer,food])).switch.length,1);
+  assert(src.includes('entity.entity_id.startsWith("switch.")')&&src.includes("this._switchPowerActive(entity)"));
+ }
 }
-for(const file of ['src/dwains-devicespage-card.js','src/dwains-house-information-card.js','dwains-dashboard.js']){
-  const s=fs.readFileSync(path.join(root,file),'utf8');
-  assert(s.includes('"switch.setagsil_plug_power_active","'+washer+'"].includes'));
+for(const f of ["src/dwains-devicespage-card.js","dwains-dashboard.js"]){
+ const src=fs.readFileSync(path.join(root,f),"utf8");
+ assert(src.includes('["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes'));
+ assert(src.includes(washer)&&src.includes(food));
 }
-for(const file of ['src/dual-plug-card.js','dwains-dashboard.js']){
-  const s=fs.readFileSync(path.join(root,file),'utf8');
-  assert(s.includes('"'+washer+'": ["switch.setaggi_switch","sensor.setaggi_power"]'));
-}
-console.log('Washer hold-state and existing 3W devices: verified');
+console.log("READ_ONLY_LAUNDRY_SUMMARY_TESTS_PASS");
