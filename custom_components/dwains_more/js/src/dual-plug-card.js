@@ -11,6 +11,10 @@
     "switch.setagsil_plug_power_active": ["switch.zigbee_switch_switch_2","sensor.zigbee_switch_power_2"],
     "switch.setagsil_washer_power_active": ["switch.setaggi_switch","sensor.setaggi_power"]
   };
+  const matCycle = {
+    "switch.anbang_mat_power_active": "anbang_mat_power_cycle",
+    "switch.haneulibang_mat_power_active": "haneulibang_mat_power_cycle"
+  };
   class DDMoreDualPlugCard extends HTMLElement {
     constructor() {
       super();
@@ -62,11 +66,12 @@
       const left=this.shadowRoot.querySelector(".usage"),right=this._relayButton;
       left.dataset.state=usage;right.dataset.state=physical;
       const icon=s=>s==="on"?"mdi:power-plug":"mdi:power-plug-off";
-      left.querySelector("ha-icon").icon=icon(usage);
+      const cycle=matCycle[this._config.entity];
+      left.querySelector("ha-icon").icon=cycle?"mdi:heating-coil":icon(usage);
       right.querySelector("ha-icon").icon=icon(physical);
       const usageLabel="소비전력 기준 "+Korean(usage)+(power===null?"":" · "+power+"W");
       left.title=usageLabel;left.setAttribute("aria-label",usageLabel);
-      const relayLabel="실제 플러그 "+Korean(physical)+(physical==="on"?" · 눌러 끄기":physical==="off"?" · 눌러 켜기":"");
+      const relayLabel="실제 플러그 "+Korean(physical)+(physical==="on"?(cycle?" · 눌러 2초 후 다시 켜기":" · 눌러 끄기"):physical==="off"?" · 눌러 켜기":"");
       right.title=relayLabel;right.setAttribute("aria-label",relayLabel);
       right.setAttribute("aria-pressed",String(physical==="on"));
       right.disabled=physical==="unavailable"||!!this._pending;
@@ -77,7 +82,11 @@
       event.preventDefault();event.stopPropagation();
       if(this._pending||!this._config||!this._hass||!["on","off"].includes(this._hass.states?.[this._config.relay]?.state))return;
       this._pending=true;this._renderState();
-      try{await this._hass.callService("switch","toggle",{entity_id:this._config.relay});}
+      try{
+        const cycle=matCycle[this._config.entity];
+        if(cycle)await this._hass.callService("script",cycle,{});
+        else await this._hass.callService("switch","toggle",{entity_id:this._config.relay});
+      }
       catch(error){this.dispatchEvent(new CustomEvent("hass-notification",{bubbles:true,composed:true,detail:{message:"플러그 전원 변경 실패"}}));}
       finally{this._pending=false;this._renderState();}
     }

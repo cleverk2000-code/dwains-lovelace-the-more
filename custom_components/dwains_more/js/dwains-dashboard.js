@@ -946,7 +946,25 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
                 </div>
               </ha-card>
             </div>
-          `}_renderDeviceView(e){if(this.selectedDevice!=e.domain)return l.qy``;const t=this.selectedDevice==e.domain?"block":"hidden";return l.qy`
+          `}        _switchApplianceRows(data) {
+          if(data.domain !== "switch")return [];
+          const area=this.configuration?.area_cards?.setagsil?.["zz-dwain-laundry-running.yaml"];
+          const wanted=["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"];
+          return (area?.entities||[]).filter(row=>{
+            const id=row?.entity,conf=this.configuration?.entities?.[id];
+            return wanted.includes(id)&&!!this._hass.states[id]&&!(conf?.disabled||conf?.excluded||conf?.hidden);
+          }).map(({entity,name,icon})=>({entity,name,icon,tap_action:{action:"none"},hold_action:{action:"none"},double_tap_action:{action:"none"}}));
+        }
+        _renderSwitchAppliances(data,entities) {
+          if(!entities.length)return l.qy``;
+          const key=JSON.stringify(entities), cache=data.switchApplianceCards ||= new Map();
+          if(!cache.has(key))cache.set(key,S({},()=>this.createCardElement2({type:"entities",show_header_toggle:false,state_color:true,entities})));
+          const card=cache.get(key);
+          return l.qy`<div class="mt-4" data-switch-appliance-status>
+            <ddmore-dd-lazy-card .card=${card.card} .cardFactory=${card.cardFactory} .hass=${this._hass}></ddmore-dd-lazy-card>
+          </div>`;
+        }
+_renderDeviceView(e){if(this.selectedDevice!=e.domain)return l.qy``;const t=this.selectedDevice==e.domain?"block":"hidden",switchApplianceRows=this._switchApplianceRows(e);return l.qy`
               <div class="w-full mb-12 ${t}" id="${e.domain}">
                 <div class="dd-detail-view-header flex justify-between">
                   <div class="dd-detail-view-title">
@@ -954,7 +972,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
                       ${this._deviceDomainLabel(e.domain)}
                     </h2>
                     <span class="text-gray">
-                      ${e.cards.length} ${(0,h.A)(this._hass,"entity.title_plural")}
+                      ${e.cards.length+switchApplianceRows.length} ${(0,h.A)(this._hass,"entity.title_plural")}
                     </span>
                   </div>
                   <div>
@@ -1037,6 +1055,7 @@ console.info("[Dwains Dashboard] Korean locale force enabled (v5)");
                 ${this._renderDeviceViewCustomCards(e,"top")}
 
                 ${this._renderDeviceViewCards(e)}
+                ${this._renderSwitchAppliances(e,switchApplianceRows)}
 
                 ${this._renderDeviceViewCustomCards(e,"bottom")}
 
@@ -5351,6 +5370,9 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
               ${d.Zz.map((domain) => {
                 const on = domain in t ? this._isOn(t, domain) : 0;
                 const visible = domain in t && (domain === 'light' || on);
+                const activeSwitches = domain === 'switch' ? (t.switch || []).filter(entity => this._switchPowerActive(entity)) : [];
+                const switchIcon = activeSwitches.some(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id)) ? "mdi:heating-coil"
+                  : activeSwitches.length && activeSwitches.every(entity => ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(entity.entity_id)) ? "mdi:tumble-dryer" : null;
                 const badge = visible ? n.qy`
                   <span
                     class="info-badge toggle-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
@@ -5360,7 +5382,7 @@ _handleAreaViewEditModeClicked(e){D(e),e.stopPropagation();const t=e.currentTarg
                     @click=${this._toggle}
                   >
                     <ha-icon class="${on ? 'on' : 'off'} w-6 h-6 mr-0.5"
-                      .icon=${d.qJ[domain][on ? 'on' : 'off']}></ha-icon>
+                      .icon=${switchIcon || d.qJ[domain][on ? 'on' : 'off']}></ha-icon>
                     ${on}
                   </span>` : '';
                 return visible ? n.qy`${badge}<br>` : '';
@@ -7165,14 +7187,22 @@ _switchPowerActive(entity){
  const watts=Number(raw)*(unit==="kW"?1000:1);
  return Number.isFinite(watts)&&watts>=3;
 }
-_isOn(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>{const t=this.configuration?.entities?.[e.entity_id];return!(e.hidden_by||t?.disabled||t?.excluded||t?.hidden||s.s7.includes(e.state)||s.jj.includes(e.state)||(e.entity_id.startsWith('humidifier.')&&this._headerHumidifierLowWater([e]))||(e.entity_id.startsWith('switch.')&&!this._switchPowerActive(e)))}).length}_isOnCover(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>!s.s7.includes(e.state)&&!s.jj.includes(e.state)&&!this.configuration.homepage_header.invert_cover).length}_isOffCover(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>!s.s7.includes(e.state)&&s.jj.includes(e.state)&&this.configuration.homepage_header.invert_cover).length}_isOnClimate(e,t){return e?e.filter(e=>{if(s.s7.includes(e.state)||"off"===e.state)return false;const{preset_mode:p,temperature:target}=e.attributes||{};return !(p==="away"||((!p||p==="none")&&/^climate\.bestin_thermostats_\d+$/.test(e.entity_id)&&Number(target)===16))}).length:void 0}_renderDomain(e){const t=[];for(const i of e.entities){const e=this._hass.states[i.entity_id];e&&t.push(e)}if(s.Zz.includes(e.domain)){const i=this._isOn(t,e);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}else{if(s.Ti.includes(e.domain))return s.gJ[e.domain].map(i=>{const a=this._isOn(t,e.domain,i);if(a)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],a,i)});if(s.K5.includes(e.domain))return s.gJ[e.domain].map(i=>{const a=this._isOnCover(t,e.domain,i),r=this._isOffCover(t,e.domain,i);return a?this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],a,i):r?this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],r,i):void 0});if(s.ge.includes(e.domain)){const i=this._isOnClimate(t,e.domain);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}else if(s.R9.includes(e.domain)){const i=this._isOn(t,e);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}}}_renderDomainBadgeCard(e,t,i,r,o){let n;return n="window"!=o&&"door"!=o&&"cover"!=e&&"lock"!=e||this.configuration.homepage_header.invert_cover?this.configuration.homepage_header.invert_cover&&"cover"==e?(0,d.A)(this._hass,"device.closed"):(0,d.A)(this._hass,"device.on"):(0,d.A)(this._hass,"device.open"),a.qy`
+_isOn(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>{const t=this.configuration?.entities?.[e.entity_id];return!(e.hidden_by||t?.disabled||t?.excluded||t?.hidden||s.s7.includes(e.state)||s.jj.includes(e.state)||(e.entity_id.startsWith('humidifier.')&&this._headerHumidifierLowWater([e]))||(e.entity_id.startsWith('switch.')&&!this._switchPowerActive(e)))}).length}_isOnCover(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>!s.s7.includes(e.state)&&!s.jj.includes(e.state)&&!this.configuration.homepage_header.invert_cover).length}_isOffCover(e,t,i){if(e)return(i?e.filter(e=>e.attributes.device_class===i):e).filter(e=>!s.s7.includes(e.state)&&s.jj.includes(e.state)&&this.configuration.homepage_header.invert_cover).length}_isOnClimate(e,t){return e?e.filter(e=>{if(s.s7.includes(e.state)||"off"===e.state)return false;const{preset_mode:p,temperature:target}=e.attributes||{};return !(p==="away"||((!p||p==="none")&&/^climate\.bestin_thermostats_\d+$/.test(e.entity_id)&&Number(target)===16))}).length:void 0}_renderDomain(e){const t=[];for(const i of e.entities){const e=this._hass.states[i.entity_id];e&&t.push(e)}if (e.domain === "switch") {
+            const mats = t.filter(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id));
+            const remaining = t.filter(entity => !["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id));
+            const matCount = this._isOn(mats, e), remainingCount = this._isOn(remaining, e);
+            return [
+                matCount ? this._renderDomainBadgeCard("switch", "온열매트", "mdi:heating-coil", matCount, "heating-mat") : "",
+                remainingCount ? this._renderDomainBadgeCard("switch", (0,d.A)(this._hass, "device.switch"), s.qJ.switch.on, remainingCount, "") : ""
+            ];
+        }if(s.Zz.includes(e.domain)){const i=this._isOn(t,e);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}else{if(s.Ti.includes(e.domain))return s.gJ[e.domain].map(i=>{const a=this._isOn(t,e.domain,i);if(a)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],a,i)});if(s.K5.includes(e.domain))return s.gJ[e.domain].map(i=>{const a=this._isOnCover(t,e.domain,i),r=this._isOffCover(t,e.domain,i);return a?this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],a,i):r?this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+i),s.qJ[e.domain][i],r,i):void 0});if(s.ge.includes(e.domain)){const i=this._isOnClimate(t,e.domain);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}else if(s.R9.includes(e.domain)){const i=this._isOn(t,e);if(i)return this._renderDomainBadgeCard(e.domain,(0,d.A)(this._hass,"device."+e.domain),s.qJ[e.domain][i?"on":"off"],i,"")}}}_renderDomainBadgeCard(e,t,i,r,o){let n;return n="window"!=o&&"door"!=o&&"cover"!=e&&"lock"!=e||this.configuration.homepage_header.invert_cover?this.configuration.homepage_header.invert_cover&&"cover"==e?(0,d.A)(this._hass,"device.closed"):(0,d.A)(this._hass,"device.on"):(0,d.A)(this._hass,"device.open"),a.qy`
       <div class="dd-header-tab">
         <div class="text-center cursor-pointer domain-badge-card" .domain=${e} .deviceClass=${o} @click=${this._handleMoreInfo}>
           <div class="rounded-full flex items-center justify-center m-auto round-badge" style="width: 50px; height: 50px;">
             <div class="">
               <ha-icon
                 class="w-8 h-8 badge-icon"
-                .icon=${this.configuration.devices[e]&&this.configuration.devices[e].icon?this.configuration.devices[e].icon:i}
+                .icon=${o==="heating-mat"?i:this.configuration.devices[e]&&this.configuration.devices[e].icon?this.configuration.devices[e].icon:i}
               ></ha-icon>
             </div>
           </div>
@@ -8970,6 +9000,10 @@ connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._v
     "switch.setagsil_plug_power_active": ["switch.zigbee_switch_switch_2","sensor.zigbee_switch_power_2"],
     "switch.setagsil_washer_power_active": ["switch.setaggi_switch","sensor.setaggi_power"]
   };
+  const matCycle = {
+    "switch.anbang_mat_power_active": "anbang_mat_power_cycle",
+    "switch.haneulibang_mat_power_active": "haneulibang_mat_power_cycle"
+  };
   class DDMoreDualPlugCard extends HTMLElement {
     constructor() {
       super();
@@ -9021,11 +9055,12 @@ connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._v
       const left=this.shadowRoot.querySelector(".usage"),right=this._relayButton;
       left.dataset.state=usage;right.dataset.state=physical;
       const icon=s=>s==="on"?"mdi:power-plug":"mdi:power-plug-off";
-      left.querySelector("ha-icon").icon=icon(usage);
+      const cycle=matCycle[this._config.entity];
+      left.querySelector("ha-icon").icon=cycle?"mdi:heating-coil":icon(usage);
       right.querySelector("ha-icon").icon=icon(physical);
       const usageLabel="소비전력 기준 "+Korean(usage)+(power===null?"":" · "+power+"W");
       left.title=usageLabel;left.setAttribute("aria-label",usageLabel);
-      const relayLabel="실제 플러그 "+Korean(physical)+(physical==="on"?" · 눌러 끄기":physical==="off"?" · 눌러 켜기":"");
+      const relayLabel="실제 플러그 "+Korean(physical)+(physical==="on"?(cycle?" · 눌러 2초 후 다시 켜기":" · 눌러 끄기"):physical==="off"?" · 눌러 켜기":"");
       right.title=relayLabel;right.setAttribute("aria-label",relayLabel);
       right.setAttribute("aria-pressed",String(physical==="on"));
       right.disabled=physical==="unavailable"||!!this._pending;
@@ -9036,7 +9071,11 @@ connectedCallback(){super.connectedCallback(),this._moreSidebarConnect(),this._v
       event.preventDefault();event.stopPropagation();
       if(this._pending||!this._config||!this._hass||!["on","off"].includes(this._hass.states?.[this._config.relay]?.state))return;
       this._pending=true;this._renderState();
-      try{await this._hass.callService("switch","toggle",{entity_id:this._config.relay});}
+      try{
+        const cycle=matCycle[this._config.entity];
+        if(cycle)await this._hass.callService("script",cycle,{});
+        else await this._hass.callService("switch","toggle",{entity_id:this._config.relay});
+      }
       catch(error){this.dispatchEvent(new CustomEvent("hass-notification",{bubbles:true,composed:true,detail:{message:"플러그 전원 변경 실패"}}));}
       finally{this._pending=false;this._renderState();}
     }

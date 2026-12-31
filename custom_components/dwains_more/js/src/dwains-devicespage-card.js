@@ -1494,6 +1494,24 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
           `;
         }
 
+        _switchApplianceRows(data) {
+          if(data.domain !== "switch")return [];
+          const area=this.configuration?.area_cards?.setagsil?.["zz-dwain-laundry-running.yaml"];
+          const wanted=["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"];
+          return (area?.entities||[]).filter(row=>{
+            const id=row?.entity,conf=this.configuration?.entities?.[id];
+            return wanted.includes(id)&&!!this._hass.states[id]&&!(conf?.disabled||conf?.excluded||conf?.hidden);
+          }).map(({entity,name,icon})=>({entity,name,icon,tap_action:{action:"none"},hold_action:{action:"none"},double_tap_action:{action:"none"}}));
+        }
+        _renderSwitchAppliances(data,entities) {
+          if(!entities.length)return html``;
+          const key=JSON.stringify(entities), cache=data.switchApplianceCards ||= new Map();
+          if(!cache.has(key))cache.set(key,attachDeferredCard({},()=>this.createCardElement2({type:"entities",show_header_toggle:false,state_color:true,entities})));
+          const card=cache.get(key);
+          return html`<div class="mt-4" data-switch-appliance-status>
+            <ddmore-dd-lazy-card .card=${card.card} .cardFactory=${card.cardFactory} .hass=${this._hass}></ddmore-dd-lazy-card>
+          </div>`;
+        }
         _renderDeviceView(data){
 
           if(this.selectedDevice != data.domain){
@@ -1501,6 +1519,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
           }
 
             const visible = this.selectedDevice == data.domain ? "block" : "hidden";
+            const switchApplianceRows=this._switchApplianceRows(data);
 
             return html`
               <div class="w-full mb-12 ${visible}" id="${data.domain}">
@@ -1510,7 +1529,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                       ${translateEngine(this._hass, 'device.'+data.domain)}
                     </h2>
                     <span class="text-gray">
-                      ${data.cards.length} ${translateEngine(this._hass, 'entity.title_plural')}
+                      ${data.cards.length + switchApplianceRows.length} ${translateEngine(this._hass, 'entity.title_plural')}
                     </span>
                   </div>
                   <div>
@@ -1595,6 +1614,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
                 ${this._renderDeviceViewCustomCards(data, "top")}
 
                 ${this._renderDeviceViewCards(data)}
+                ${this._renderSwitchAppliances(data,switchApplianceRows)}
 
                 ${this._renderDeviceViewCustomCards(data, "bottom")}
 

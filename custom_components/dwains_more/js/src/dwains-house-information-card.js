@@ -496,6 +496,15 @@ class DwainsHouseInformationCard extends LitElement {
             entitiesByDomain.push(stateObj);
         }
 
+        if (domain.domain === "switch") {
+            const mats = entitiesByDomain.filter(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id));
+            const remaining = entitiesByDomain.filter(entity => !["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id));
+            const matCount = this._isOn(mats, domain), remainingCount = this._isOn(remaining, domain);
+            return [
+                matCount ? this._renderDomainBadgeCard("switch", "온열매트", "mdi:heating-coil", matCount, "heating-mat") : "",
+                remainingCount ? this._renderDomainBadgeCard("switch", translateEngine(this._hass, "device.switch"), DOMAIN_STATE_ICONS.switch.on, remainingCount, "") : ""
+            ];
+        }
         if (TOGGLE_DOMAINS.includes(domain.domain)) {
             //If domain is in toggle domains (light, fan, switch)
             const on = this._isOn(entitiesByDomain, domain);
@@ -553,7 +562,7 @@ class DwainsHouseInformationCard extends LitElement {
             <div class="">
               <ha-icon
                 class="w-8 h-8 badge-icon"
-                .icon=${this.configuration['devices'][domain] && this.configuration['devices'][domain]['icon'] ? this.configuration['devices'][domain]['icon'] : icon}
+                .icon=${deviceClass === 'heating-mat' ? icon : this.configuration['devices'][domain] && this.configuration['devices'][domain]['icon'] ? this.configuration['devices'][domain]['icon'] : icon}
               ></ha-icon>
             </div>
           </div>

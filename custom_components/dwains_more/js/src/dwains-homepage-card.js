@@ -2569,6 +2569,9 @@ async connectedCallback(){
               ${TOGGLE_DOMAINS.map((domain) => {
                 const on = domain in entitiesByDomain ? this._isOn(entitiesByDomain, domain) : 0;
                 const visible = domain in entitiesByDomain && (domain === 'light' || on);
+                const activeSwitches = domain === 'switch' ? (entitiesByDomain.switch || []).filter(entity => this._switchPowerActive(entity)) : [];
+                const switchIcon = activeSwitches.some(entity => ["switch.anbang_mat_power_active","switch.haneulibang_mat_power_active"].includes(entity.entity_id)) ? "mdi:heating-coil"
+                  : activeSwitches.length && activeSwitches.every(entity => ["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running","binary_sensor.setagsil_dryer_running"].includes(entity.entity_id)) ? "mdi:tumble-dryer" : null;
                 const badge = visible ? html`
                   <span
                     class="info-badge toggle-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
@@ -2578,7 +2581,7 @@ async connectedCallback(){
                     @click=${this._toggle}
                   >
                     <ha-icon class="${on ? 'on' : 'off'} w-6 h-6 mr-0.5"
-                      .icon=${DOMAIN_STATE_ICONS[domain][on ? 'on' : 'off']}></ha-icon>
+                      .icon=${switchIcon || DOMAIN_STATE_ICONS[domain][on ? 'on' : 'off']}></ha-icon>
                     ${on}
                   </span>` : '';
                 return visible ? html`${badge}<br>` : '';
