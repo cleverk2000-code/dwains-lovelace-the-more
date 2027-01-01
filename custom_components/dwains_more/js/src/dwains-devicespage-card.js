@@ -1497,7 +1497,7 @@ const GLOBAL_DEVICE_PAGE_DOMAINS = new Set([
         _switchApplianceRows(data) {
           if(data.domain !== "switch")return [];
           const area=this.configuration?.area_cards?.setagsil?.["zz-dwain-laundry-running.yaml"];
-          const wanted=["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_food_disposer_running"];
+          const wanted=["binary_sensor.setagsil_washer_running","binary_sensor.setagsil_dryer_running","binary_sensor.setagsil_food_disposer_running"];
           return (area?.entities||[]).filter(row=>{
             const id=row?.entity,conf=this.configuration?.entities?.[id];
             return wanted.includes(id)&&!!this._hass.states[id]&&!(conf?.disabled||conf?.excluded||conf?.hidden);

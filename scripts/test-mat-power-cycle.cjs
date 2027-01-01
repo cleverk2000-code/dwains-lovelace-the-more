@@ -56,7 +56,7 @@ async function cardTest(text){
    a.configuration={area_cards:{setagsil:{"zz-dwain-laundry-running.yaml":{entities:existing.map(([entity,name,icon])=>({entity,name,icon}))}}},entities:{}};
    a._hass={states:Object.fromEntries(existing.map(([id])=>[id,{state:"on"}]))};
    const rows=JSON.parse(JSON.stringify(a._switchApplianceRows({domain:"switch"})));
-   assert.deepEqual(rows.map(r=>r.entity),[existing[0][0],existing[2][0]]);
+   assert.deepEqual(rows.map(r=>r.entity),existing.map(row=>row[0]));
    assert(rows.every(r=>r.tap_action.action==="none"&&r.hold_action.action==="none"&&r.double_tap_action.action==="none"));
    assert.equal(a._switchApplianceRows({domain:"fan"}).length,0);
  }

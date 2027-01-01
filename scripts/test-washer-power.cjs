@@ -34,7 +34,20 @@ for(const f of ["src/dwains-homepage-card.js","src/dwains-house-information-card
   assert.equal(obj._entitiesByDomain(new Set()).switch.length,0);
   obj.configuration.entities[food]={excluded:true};
   assert.equal(obj._entitiesByDomain(new Set([washer,food,dryer])).switch.length,2);
-  assert(src.includes('entity.entity_id.startsWith("switch.")')&&src.includes("this._switchPowerActive(entity)"));
+  const body=src.slice(src.indexOf("const ids = ",src.indexOf("stopImmediatePropagation",src.lastIndexOf("_toggle(",src.indexOf(".currentTarget.activeIds")))),src.indexOf("return",src.indexOf(".currentTarget.activeIds")));
+  const click=new Function("ev","e",body);
+  const calls=[],states={};
+  const ctx={_hass:{states,callService:(...args)=>calls.push(args)},_switchPowerActive:x=>x?.state==="on"};
+  for(const room of ["anbang","haneulibang"]){
+    const id="switch."+room+"_mat_power_active";
+    const relay="switch."+(room==="anbang"?"mein_cimsil_anbang":"haneulibang_haneulibang")+"_peulreogeu_socket";
+    const tap=activeIds=>{const evt={currentTarget:{activeIds}};click.call(ctx,evt,evt)};
+    states[relay]={state:"on"};states[id]={state:"on"};
+    tap([washer,food,dryer]);assert.equal(calls.length,0);
+    tap([id]);assert.deepEqual(calls.splice(0),[["script",room+"_mat_power_cycle",{}]]);
+    states[relay].state="off";tap([id]);assert.equal(calls.length,0);
+    states[relay].state="on";states[id].state="off";tap([id]);assert.equal(calls.length,0);
+  }
  }
 }
 for(const f of ["src/dwains-devicespage-card.js","dwains-dashboard.js"]){

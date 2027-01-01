@@ -1769,9 +1769,17 @@ async connectedCallback(){
         return;
       }
       if (domain === "switch") {
-        const area = this.data.find(item => item.area.area_id === ev.currentTarget.area_id);
-        const active = area ? (this._entitiesByDomain(area.entities).switch || []).filter(entity => entity.entity_id.startsWith("switch.") && this._switchPowerActive(entity)) : [];
-        if (active.length) this._hass.callService("switch","turn_off",{entity_id:active.map(entity=>entity.entity_id)});
+        const ids = ev.currentTarget.activeIds || [];
+        const mats = {
+          "switch.anbang_mat_power_active": ["anbang_mat_power_cycle","switch.mein_cimsil_anbang_peulreogeu_socket"],
+          "switch.haneulibang_mat_power_active": ["haneulibang_mat_power_cycle","switch.haneulibang_haneulibang_peulreogeu_socket"]
+        };
+        for (const id of ids) {
+          if (!Object.hasOwn(mats,id)) continue;
+          const [script, relay] = mats[id];
+          if (this._hass.states[relay]?.state === "on" && this._switchPowerActive(this._hass.states[id]))
+            void this._hass.callService("script",script,{});
+        }
         return;
       }
       if (TOGGLE_DOMAINS.includes(domain)) {
@@ -2575,6 +2583,7 @@ async connectedCallback(){
                 const badge = visible ? html`
                   <span
                     class="info-badge toggle-badge inline-flex items-center px-1 py-0.5 rounded text-xs font-medium"
+                    .activeIds=${activeSwitches.map(item => item.entity_id)}
                     .domain=${domain}
                     .area_id=${data.area.area_id}
                     .state=${on}

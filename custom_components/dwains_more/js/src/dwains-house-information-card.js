@@ -3,7 +3,7 @@ import { moreInfo } from "./card-tools-compat";
 import { popUp } from "./dwains-popup";
 import { fireEvent } from "./card-tools-compat";
 import {
-    computeDomain
+    computeDomain, navigate
 } from './frontend-helpers';
 import {
     STATES_OFF,
@@ -350,6 +350,7 @@ class DwainsHouseInformationCard extends LitElement {
     }
 
     _handleMoreInfo(ev) {
+        if (ev.currentTarget.domain === "switch") return navigate(window, "/dwains-more/devices#switch");
         if (ev.currentTarget.entity) {
             moreInfo(ev.currentTarget.entity);
         } else {
